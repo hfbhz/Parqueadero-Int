@@ -1,0 +1,59 @@
+@model IEnumerable<CapturaPlacaDto>
+@{ ViewData["Title"] = "Capturas de placa"; }
+<div class="d-flex justify-content-between mb-3">
+    <h2>Historial de capturas</h2>
+    <a class="btn btn-primary" asp-action="Scan"><i class="bi bi-camera-video"></i> Escanear placa</a>
+</div>
+@if (!Model.Any())
+{
+    <p class="text-muted">No hay capturas registradas.</p>
+}
+else
+{
+    <table class="table table-dark table-modern">
+        <thead>
+            <tr>
+                <th>Fecha</th>
+                <th>Placa</th>
+                <th>Tipo</th>
+                <th>Resultado</th>
+                <th>Confianza</th>
+                <th>Parqueo</th>
+                <th>Imagen</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var c in Model)
+            {
+                <tr>
+                    <td>@c.Fecha.ToLocalTime().ToString("g")</td>
+                    <td class="fw-bold">@c.PlacaDetectada</td>
+                    <td>@c.TipoCaptura</td>
+                    <td>
+                        @if (c.Procesada)
+                        {
+                            <span class="badge bg-success">OK</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger">Rechazada</span>
+                        }
+                    </td>
+                    <td>@(c.Confianza <= 1 ? (c.Confianza * 100).ToString("F0") : c.Confianza.ToString("F0"))%</td>
+                    <td>@(c.ParqueoId.HasValue ? $"#{c.ParqueoId}" : "—")</td>
+                    <td><a href="@c.ImagenUrl" target="_blank">Ver</a></td>
+                    <td class="text-end">
+                        <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="d-inline"
+                              onsubmit="return confirm('¿Eliminar la captura de @c.PlacaDetectada?');">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar captura">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

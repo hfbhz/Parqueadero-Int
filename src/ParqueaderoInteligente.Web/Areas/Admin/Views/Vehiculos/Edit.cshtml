@@ -1,0 +1,15 @@
+@model VehiculoFormViewModel
+@{ ViewData["Title"] = "Editar vehículo"; var usuarios = (IReadOnlyList<UsuarioDto>)ViewBag.Usuarios; }
+<h2>Editar vehículo</h2>
+<form asp-action="Edit" method="post">@Html.AntiForgeryToken()
+<input type="hidden" asp-for="Id"/>
+<div class="row g-3">
+<div class="col-md-4"><label asp-for="Placa" class="form-label"></label><input asp-for="Placa" class="form-control"/></div>
+<div class="col-md-4"><label asp-for="Marca" class="form-label"></label><input asp-for="Marca" class="form-control"/></div>
+<div class="col-md-4"><label asp-for="Modelo" class="form-label"></label><input asp-for="Modelo" class="form-control"/></div>
+<div class="col-md-4"><label asp-for="Color" class="form-label"></label><input asp-for="Color" class="form-control"/></div>
+<div class="col-md-4"><label asp-for="Tipo" class="form-label"></label><select asp-for="Tipo" asp-items="Html.GetEnumSelectList<TipoVehiculo>()" class="form-select"></select></div>
+<div class="col-md-4"><label asp-for="UsuarioId" class="form-label">Propietario</label><select asp-for="UsuarioId" class="form-select">@foreach(var u in usuarios){<option value="@u.Id">@u.Nombre</option>}</select></div>
+</div>
+<button type="submit" class="btn btn-primary mt-3">Guardar</button>
+</form>

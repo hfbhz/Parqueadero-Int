@@ -1,0 +1,38 @@
+@model LoginViewModel
+@inject GoogleAuthSettings GoogleAuth
+@{
+    ViewData["Title"] = "Iniciar sesión";
+    Layout = "_AuthLayout";
+}
+<div class="auth-card">
+    <h2 class="text-center mb-4">Parqueadero Inteligente</h2>
+    <form asp-action="Login" method="post">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+        <div class="mb-3">
+            <label asp-for="Email" class="form-label"></label>
+            <input asp-for="Email" class="form-control" />
+        </div>
+        <div class="mb-3">
+            <label asp-for="Password" class="form-label"></label>
+            <div class="input-group">
+                <input asp-for="Password" class="form-control" autocomplete="current-password" />
+                <button type="button" class="btn btn-outline-secondary password-toggle-btn" data-password-toggle aria-label="Mostrar contraseña" title="Mostrar contraseña">
+                    <i class="bi bi-eye"></i>
+                </button>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Entrar</button>
+    </form>
+    <div class="text-center mt-3">
+        <a asp-action="Register">Registrarse</a> ·
+        <a asp-action="ForgotPassword">¿Olvidó su contraseña?</a>
+    </div>
+    @if (GoogleAuth.Enabled)
+    {
+        <hr />
+        <a asp-action="ExternalLogin" asp-route-provider="Google" class="btn btn-outline-light w-100">
+            Continuar con Google
+        </a>
+    }
+</div>

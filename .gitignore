@@ -1,0 +1,12 @@
+bin/
+obj/
+.vs/
+*.user
+appsettings.Development.json
+wwwroot/facturas/
+wwwroot/uploads/
+# Vídeos grandes (copiar localmente con scripts/copy-login-bg.ps1)
+**/wwwroot/videos/*.mp4
+**/wwwroot/videos/*.webm
+.venv/
+__pycache__/

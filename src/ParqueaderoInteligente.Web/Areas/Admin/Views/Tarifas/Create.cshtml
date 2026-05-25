@@ -1,0 +1,10 @@
+@model TarifaFormViewModel
+@{ ViewData["Title"] = "Tarifa"; }
+<h2>Tarifa</h2>
+<form asp-action="@(Model.Id==0?"Create":"Edit")" method="post">@Html.AntiForgeryToken()
+<input type="hidden" asp-for="Id"/>
+<div class="mb-3"><label asp-for="TipoVehiculo" class="form-label"></label><select asp-for="TipoVehiculo" asp-items="Html.GetEnumSelectList<TipoVehiculo>()" class="form-select"></select></div>
+<div class="mb-3"><label asp-for="PrecioHora" class="form-label"></label><input asp-for="PrecioHora" class="form-control"/></div>
+<div class="mb-3"><label asp-for="PrecioMinimo" class="form-label"></label><input asp-for="PrecioMinimo" class="form-control"/></div>
+<button type="submit" class="btn btn-primary">Guardar</button>
+</form>

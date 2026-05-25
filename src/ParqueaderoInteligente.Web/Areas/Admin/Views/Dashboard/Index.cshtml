@@ -1,0 +1,177 @@
+@{
+    ViewData["Title"] = "Dashboard";
+    var d = (DashboardDto)ViewBag.Dashboard;
+}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0">Dashboard</h2>
+    <span class="badge bg-success" id="liveBadge"><i class="bi bi-broadcast"></i> En vivo</span>
+</div>
+<div class="row g-3 mb-4" id="kpiCards">
+    @foreach (var (label, value, icon, color, key) in new[] {
+        ("Libres", d.CuposLibres.ToString(), "check-circle", "success", "libres"),
+        ("Ocupados", d.CuposOcupados.ToString(), "car-front-fill", "danger", "ocupados"),
+        ("Lavados", d.LavadosPendientes.ToString(), "droplet", "info", "lavados"),
+        ("Activos", d.VehiculosActivos.ToString(), "activity", "primary", "activos"),
+        ("Ingresos hoy", "$" + d.IngresosDiarios.ToString("N0"), "currency-dollar", "success", "ingresos")
+    })
+    {
+        <div class="col-md-4 col-lg-2">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <div class="text-muted small">@label</div>
+                        <div class="fs-3 fw-bold" data-kpi="@key">@value</div>
+                    </div>
+                    <div class="stat-icon bg-@color bg-opacity-25 text-@color"><i class="bi bi-@icon"></i></div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+@{
+    var pico = d.OcupacionPorHora.OrderByDescending(x => x.VehiculosEnParqueo).First();
+    var ahora = d.OcupacionPorHora.FirstOrDefault(x => x.Hora == AppTime.LocalNow.Hour) ?? pico;
+    var pctPico = d.TotalEspacios > 0 ? (int)Math.Round(100.0 * pico.VehiculosEnParqueo / d.TotalEspacios) : 0;
+    var pctAhora = d.TotalEspacios > 0 ? (int)Math.Round(100.0 * ahora.VehiculosEnParqueo / d.TotalEspacios) : 0;
+    var fechaHoy = AppTime.LocalToday.ToString("yyyy-MM-dd");
+    var mesAnio = AppTime.LocalNow.ToString("MMMM yyyy", new System.Globalization.CultureInfo("es-CO"));
+    var diaSemana = AppTime.LocalNow.ToString("dddd d", new System.Globalization.CultureInfo("es-CO"));
+    var horaActual = AppTime.LocalNow.ToString("HH:mm:ss");
+}
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="stat-card ocupacion-chart-card">
+            <div class="ocupacion-chart-header mb-2">
+                <div class="ocupacion-header-left">
+                    <h5 class="mb-1" id="ocupacionChartTitle">Ocupación hoy</h5>
+                    <p class="text-muted small mb-0">Entradas, salidas y vehículos dentro por hora</p>
+                </div>
+                <div class="ocupacion-header-center text-center">
+                    <div class="ocupacion-live-date" id="ocupacionLiveDate">
+                        <span class="ocupacion-mes text-capitalize d-block" id="ocupacionMesText">@mesAnio</span>
+                        <span class="ocupacion-dia text-capitalize d-block" id="ocupacionDiaText">@diaSemana</span>
+                        <span class="ocupacion-reloj font-monospace d-block" id="ocupacionRelojText">@horaActual</span>
+                    </div>
+                    <div class="ocupacion-picker mt-2">
+                        <input type="date" id="ocupacionFecha" class="form-control form-control-sm ocupacion-date-input"
+                               value="@fechaHoy" max="@fechaHoy" aria-label="Día a consultar" />
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="ocupacionBtnHoy" title="Volver a hoy">Hoy</button>
+                    </div>
+                    <p class="text-muted small mb-0 mt-1" id="ocupacionConsultaText">Gráfica del día actual</p>
+                </div>
+                <div class="ocupacion-header-right text-end small">
+                    <div id="ocupacionNowText" class="text-primary fw-semibold">Ahora: @ahora.VehiculosEnParqueo dentro (@pctAhora% capacidad)</div>
+                    <div id="ocupacionPeakText" class="text-muted">
+                        @(pico.VehiculosEnParqueo > 0 ? $"Pico: {pico.Hora:D2}:00 · {pico.VehiculosEnParqueo} veh. ({pctPico}%)" : "Sin movimiento")
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2 mb-2 ocupacion-scroll-controls">
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="ocupacionScrollPrev" title="Horas anteriores"><i class="bi bi-chevron-left"></i></button>
+                <span class="text-muted small flex-grow-1 text-center">Deslice horizontalmente para ver las 24 horas</span>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="ocupacionScrollNext" title="Horas siguientes"><i class="bi bi-chevron-right"></i></button>
+            </div>
+            <div class="ocupacion-chart-scroll" id="ocupacionChartScroll">
+                <div class="ocupacion-chart-inner">
+                    <canvas id="ocupacionChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="stat-card ingresos-chart-card">
+            <div class="ingresos-chart-header mb-3">
+                <div>
+                    <h5 class="mb-1" id="ingresosChartTitulo">Ingresos</h5>
+                    <p class="text-muted small mb-0" id="ingresosChartSubtitulo">Cargando…</p>
+                </div>
+                <div class="ingresos-total text-end">
+                    <div class="text-muted small">Total del período</div>
+                    <div class="fs-4 fw-bold text-success" id="ingresosChartTotal">—</div>
+                </div>
+            </div>
+            <div class="btn-group btn-group-sm w-100 ingresos-periodo-toggle mb-3" role="group" aria-label="Período de ingresos">
+                <button type="button" class="btn btn-outline-success active" data-periodo="hoy">Hoy</button>
+                <button type="button" class="btn btn-outline-success" data-periodo="diario">Días</button>
+                <button type="button" class="btn btn-outline-success" data-periodo="semanal">Semanas</button>
+                <button type="button" class="btn btn-outline-success" data-periodo="mensual">Meses</button>
+            </div>
+            <div class="ingresos-chart-wrap">
+                <canvas id="ingresosChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="stat-card mt-4">
+    <h5 class="mb-3">Historial reciente</h5>
+    <div class="table-responsive">
+        <table class="table table-dark table-hover mb-0">
+            <thead><tr><th>Placa</th><th>Espacio</th><th>Entrada</th><th>Salida</th><th>Valor</th><th></th></tr></thead>
+            <tbody id="historialBody">
+            @if (!d.HistorialReciente.Any())
+            {
+                <tr><td colspan="6" class="text-muted text-center py-4">Sin parqueos registrados. Los movimientos reales aparecerán aquí.</td></tr>
+            }
+            else
+            {
+                @foreach (var p in d.HistorialReciente)
+                {
+                    <tr>
+                        <td>@p.Placa</td>
+                        <td>@p.Espacio</td>
+                        <td>@AppTime.FormatDateTime(p.Entrada)</td>
+                        <td>@(p.Salida.HasValue ? AppTime.FormatDateTime(p.Salida.Value) : "—")</td>
+                        <td>$@p.Valor.ToString("N0")</td>
+                        <td class="small">
+                            @if (p.Activo)
+                            {
+                                @if (p.EspacioId > 0)
+                                {
+                                    <a asp-area="Admin" asp-controller="Mapa" asp-action="Index" asp-route-espacioId="@p.EspacioId" class="parqueo-accion-link">Ver mapa</a>
+                                }
+                                else
+                                {
+                                    <a asp-area="Admin" asp-controller="Mapa" asp-action="Index" class="parqueo-accion-link">Ver mapa</a>
+                                }
+                            }
+                        </td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+@section Scripts {
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="~/js/dashboard-ocupacion-chart.js?v=5"></script>
+<script src="~/js/dashboard-ingresos-chart.js?v=2"></script>
+<script>
+    const ocupacionData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(d.OcupacionPorHora));
+
+    window.ocupacionChart = initOcupacionChart(document.getElementById('ocupacionChart'), ocupacionData);
+    updateOcupacionChart(window.ocupacionChart, ocupacionData, { esHoy: true, fecha: '@fechaHoy' });
+    initOcupacionDatePicker(window.ocupacionChart);
+    initIngresosChart(document.getElementById('ingresosChart'), 'hoy');
+
+    window.refreshDashboard = async function () {
+        const data = await (await fetch('/Admin/Dashboard/Data')).json();
+        document.querySelector('[data-kpi="libres"]').textContent = data.cuposLibres;
+        document.querySelector('[data-kpi="ocupados"]').textContent = data.cuposOcupados;
+        document.querySelector('[data-kpi="lavados"]').textContent = data.lavadosPendientes;
+        document.querySelector('[data-kpi="activos"]').textContent = data.vehiculosActivos;
+        document.querySelector('[data-kpi="ingresos"]').textContent = '$' + Number(data.ingresosDiarios).toLocaleString();
+        const fechaInput = document.getElementById('ocupacionFecha');
+        const esHoy = !fechaInput || fechaInput.value === getTodayIsoLocal();
+        if (esHoy && data.ocupacionPorHora && window.ocupacionChart) {
+            updateOcupacionChart(window.ocupacionChart, data.ocupacionPorHora, { esHoy: true, fecha: fechaInput?.value });
+        }
+        if (data.historialReciente) {
+            renderHistorialRows(data.historialReciente);
+        }
+        if (typeof window.refreshIngresosChart === 'function') {
+            window.refreshIngresosChart();
+        }
+    };
+</script>
+}

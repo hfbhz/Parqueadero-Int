@@ -1,0 +1,112 @@
+@model LprScanViewModel
+@{
+    ViewData["Title"] = "Control LPR";
+    var dash = ViewBag.Dashboard as LprDashboardDto;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="mb-1"><i class="bi bi-camera-video"></i> LPR — Escaneo</h2>
+        <p class="text-muted mb-0">OCR local + motor OpenCV/EasyOCR · 3 lecturas · 1 foto · palanca</p>
+        <p id="motorStatus" class="small text-muted mb-0 mt-1">Verificando motor OCR...</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary btn-sm" asp-controller="LprDashboard" asp-action="Index">Dashboard</a>
+        <a class="btn btn-outline-secondary btn-sm" asp-controller="LprHistory" asp-action="Index">Historial</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card bg-dark border-secondary mb-3">
+            <div class="card-body py-2">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label small mb-0">Cámara</label>
+                        <select id="cameraId" class="form-select form-select-sm" asp-for="CameraId">
+                            @foreach (var c in Model.Camaras)
+                            {
+                                <option value="@c.Id">@c.Nombre (@c.Ubicacion)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small mb-0">Operación</label>
+                        <select id="tipoCaptura" class="form-select form-select-sm" asp-for="TipoOperacion" asp-items="Html.GetEnumSelectList<TipoCaptura>()"></select>
+                    </div>
+                    <select class="d-none" id="metodoPago" asp-items="Html.GetEnumSelectList<MetodoPago>()"></select>
+                </div>
+            </div>
+        </div>
+        <div class="card bg-dark border-secondary">
+            <div class="card-body">
+                <div class="ratio ratio-16x9 bg-black rounded mb-3 overflow-hidden position-relative" id="cameraWrapper">
+                    <video id="cameraVideo" autoplay playsinline muted class="w-100 h-100 object-fit-cover"></video>
+                    <canvas id="captureCanvas" class="d-none"></canvas>
+                    <div class="lpr-plate-guide"><span class="lpr-guide-letters">ABC</span><span class="lpr-guide-digits">123</span></div>
+                    <div id="scanOverlay" class="scan-overlay d-none"><span id="scanBadge" class="badge rounded-pill scan-badge-pulse bg-primary">Leyendo...</span></div>
+                    <div id="captureFlash" class="capture-flash d-none"></div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0" for="videoDeviceId">Dispositivo de video (webcam)</label>
+                    <select id="videoDeviceId" class="form-select form-select-sm">
+                        <option value="">Cámara predeterminada</option>
+                    </select>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <button type="button" id="btnStartCamera" class="btn btn-primary"><i class="bi bi-camera-video"></i> Activar LPR</button>
+                    <button type="button" id="btnStopCamera" class="btn btn-outline-danger d-none"><i class="bi bi-stop-circle"></i> Detener</button>
+                </div>
+                <div id="ocrStatus" class="small text-muted">Pulse <strong>Activar LPR</strong> y permita la cámara en el navegador. Use <strong>https://localhost:7001</strong>. Formatos: ABC123 · XYZ12A</div>
+                <p id="ocrDebugText" class="small text-info mt-1 mb-0"></p>
+                <div id="paymentPanel" class="lpr-manual-panel d-none mt-3 p-3 border border-danger rounded">
+                    <p class="mb-2 fw-semibold text-danger"><i class="bi bi-cash-coin"></i> Pago requerido para salir</p>
+                    <p class="mb-2">Total a cancelar: <strong id="paymentAmount">$0</strong></p>
+                    <div class="mb-2">
+                        <label class="form-label small">Método de pago</label>
+                        <select id="paymentMethod" class="form-select" asp-items="Html.GetEnumSelectList<MetodoPago>()"></select>
+                    </div>
+                    <button type="button" id="btnConfirmPayment" class="btn btn-success w-100">Confirmar pago y abrir barrera</button>
+                </div>
+                <div id="manualPlacaPanel" class="lpr-manual-panel d-none mt-3 p-3 border border-warning rounded">
+                    <label for="manualPlacaInput" class="form-label mb-1">Corregir placa manualmente</label>
+                    <div class="input-group">
+                        <input type="text" id="manualPlacaInput" class="form-control form-control-lg text-uppercase font-monospace" maxlength="6" placeholder="ABC123" />
+                        <button type="button" id="btnConfirmManualPlaca" class="btn btn-warning">Confirmar</button>
+                    </div>
+                </div>
+                <div id="captureResultPanel" class="lpr-capture-panel d-none mt-3">
+                    <div class="row g-3">
+                        <div class="col-sm-5"><img id="capturePhoto" class="lpr-capture-photo w-100 rounded" alt="Recorte placa" /><p class="small text-muted mt-1" id="captureTime"></p></div>
+                        <div class="col-sm-7"><div id="vehicleInfoPanel" class="lpr-info-panel"></div></div>
+                    </div>
+                </div>
+                <canvas id="cropCanvas" class="d-none"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="lpr-gate-panel card bg-dark border-secondary">
+            <div class="card-body text-center p-4">
+                <div class="gate-scene mb-3" id="gateScene">
+                    <div class="gate-pillar gate-pillar-left"></div>
+                    <div class="gate-pillar gate-pillar-right"></div>
+                    <div class="gate-barrier" id="gateBarrier"><div class="gate-bar-stripes"></div></div>
+                </div>
+                <div class="lpr-placa-box mb-3" id="gatePlacaBox">
+                    <span class="lpr-placa-letters" id="gatePlacaLetters">— — —</span>
+                    <span class="lpr-placa-digits" id="gatePlacaDigits">— — —</span>
+                </div>
+                <p class="fw-semibold mb-1" id="gateClienteText">Esperando vehículo</p>
+                <p class="small text-muted mb-2" id="gateDetalleText">Active la cámara LPR</p>
+                <div class="gate-lever-visual d-none" id="gateLever"><div class="gate-lever-arm" id="gateLeverArm"></div><div class="gate-lever-base"></div></div>
+                <p class="small mt-2 mb-0" id="gateStatusText">Barrera cerrada</p>
+            </div>
+        </div>
+        <div id="resultPanel" class="alert d-none mt-3"></div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script src="~/js/lpr-scanner.js?v=3"></script>
+}

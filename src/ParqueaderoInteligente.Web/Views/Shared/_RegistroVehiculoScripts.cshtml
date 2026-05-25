@@ -1,0 +1,33 @@
+@using System.Text.Json
+@using static ParqueaderoInteligente.Application.Helpers.VehiculoCatalogo
+@{
+    var catalogoModelosJson = JsonSerializer.Serialize(ObtenerModelosPorMarca());
+}
+<script>
+    window.VEHICULO_CATALOGO_MODELOS = @Html.Raw(catalogoModelosJson);
+</script>
+<script src="~/js/vehiculo-catalog.js" asp-append-version="true"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        if (typeof initPlacaInputs === 'function') initPlacaInputs();
+        const catalogo = window.VEHICULO_CATALOGO_MODELOS || {};
+        document.querySelectorAll('form[data-vehiculo-catalog]').forEach(function (form) {
+            if (typeof initVehiculoCatalog === 'function') initVehiculoCatalog(form, catalogo);
+        });
+        document.querySelectorAll('form[data-vehiculo-catalog]').forEach(function (form) {
+            const fotoInput = form.querySelector('[data-vehiculo-foto-input]');
+            const fotoPreview = form.querySelector('[data-vehiculo-foto-preview]');
+            if (!fotoInput || !fotoPreview) return;
+            fotoInput.addEventListener('change', function () {
+                const file = fotoInput.files?.[0];
+                if (!file) {
+                    fotoPreview.classList.add('d-none');
+                    fotoPreview.removeAttribute('src');
+                    return;
+                }
+                fotoPreview.src = URL.createObjectURL(file);
+                fotoPreview.classList.remove('d-none');
+            });
+        });
+    });
+</script>

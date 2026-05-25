@@ -1,0 +1,5 @@
+@model IEnumerable<EspacioDto>
+@{ ViewData["Title"] = "Espacios"; }
+<div class="d-flex justify-content-between mb-3"><h2>Espacios</h2><a class="btn btn-primary" asp-action="Create">Nuevo</a></div>
+<table class="table table-dark table-modern"><thead><tr><th>Número</th><th>Estado</th><th>Posición</th><th></th></tr></thead>
+<tbody>@foreach(var e in Model){<tr><td>@e.Numero</td><td>@e.Estado</td><td>@e.PosicionX, @e.PosicionY</td><td><a asp-action="Edit" asp-route-id="@e.Id">Editar</a></td></tr>}</tbody></table>

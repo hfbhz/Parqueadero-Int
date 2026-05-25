@@ -1,0 +1,8 @@
+@model EntradaParqueoViewModel
+@{ ViewData["Title"] = "Entrada"; }
+<h2>Registrar entrada</h2>
+<form asp-action="Entrada" method="post">@Html.AntiForgeryToken()
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<div class="mb-3"><label asp-for="Placa" class="form-label"></label><input asp-for="Placa" class="form-control" placeholder="ABC123"/></div>
+<button type="submit" class="btn btn-success">Registrar</button>
+</form>

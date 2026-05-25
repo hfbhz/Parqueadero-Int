@@ -1,0 +1,208 @@
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Pantalla pública";
+    Layout = null;
+    var data = (PublicDisplayDto)ViewBag.Data;
+    string TipoVehiculoLabel(TipoVehiculo t) => t switch
+    {
+        TipoVehiculo.Automovil => "Automóvil",
+        TipoVehiculo.Camioneta => "Camioneta",
+        TipoVehiculo.Moto => "Moto",
+        _ => t.ToString()
+    };
+    var jsonOpts = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Parqueadero — Disponibilidad</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link href="~/css/parking-map.css" asp-append-version="true" rel="stylesheet" />
+    <link href="~/css/public-display.css" asp-append-version="true" rel="stylesheet" />
+</head>
+<body class="public-display">
+    <header class="public-header">
+        <div class="public-brand">
+            <i class="bi bi-p-circle-fill"></i>
+            <div>
+                <h1>Parqueadero Inteligente</h1>
+                <p class="public-subtitle">Disponibilidad en tiempo real</p>
+            </div>
+        </div>
+        <div class="public-clock" id="publicClock" aria-live="polite"></div>
+    </header>
+
+    <main class="public-main">
+        <section class="public-map-panel" aria-label="Mapa del parqueadero">
+            <div class="public-map-toolbar">
+                <span class="public-map-title"><i class="bi bi-map"></i> Mapa del parqueadero</span>
+                <div class="public-legend" aria-label="Leyenda de estados">
+                    <span class="legend-chip legend-libre"><i class="bi bi-check-circle-fill"></i> Libre</span>
+                    <span class="legend-chip legend-ocupado"><i class="bi bi-car-front-fill"></i> Ocupado</span>
+                    <span class="legend-chip legend-lavado"><i class="bi bi-droplet-half"></i> Lavado</span>
+                    <span class="legend-chip legend-mant"><i class="bi bi-tools"></i> Mantenimiento</span>
+                </div>
+            </div>
+            <div class="public-parking-map-wrap" id="publicMapWrap">
+                <div class="public-map-scaler" id="publicMapScaler">
+                    <div id="parkingMap" class="parking-map"></div>
+                </div>
+            </div>
+        </section>
+
+        <aside class="public-sidebar" aria-label="Indicadores y tarifas">
+            <div class="public-kpi-grid">
+                <div class="public-kpi public-kpi--libre">
+                    <span class="public-kpi-icon"><i class="bi bi-check2-circle"></i></span>
+                    <div>
+                        <div class="public-kpi-value text-success" id="cntDisponibles">@data.Disponibles</div>
+                        <div class="public-kpi-label">Libres</div>
+                    </div>
+                </div>
+                <div class="public-kpi public-kpi--ocupado">
+                    <span class="public-kpi-icon"><i class="bi bi-car-front-fill"></i></span>
+                    <div>
+                        <div class="public-kpi-value text-danger" id="cntOcupados">@data.Ocupados</div>
+                        <div class="public-kpi-label">Ocupados</div>
+                    </div>
+                </div>
+                <div class="public-kpi public-kpi--total">
+                    <span class="public-kpi-icon"><i class="bi bi-grid-3x3-gap"></i></span>
+                    <div>
+                        <div class="public-kpi-value text-info" id="cntTotal">@data.Total</div>
+                        <div class="public-kpi-label">Cupos totales</div>
+                    </div>
+                </div>
+                @if (data.EnLavado > 0 || data.EnMantenimiento > 0)
+                {
+                    <div class="public-kpi public-kpi--extra">
+                        <span class="public-kpi-icon"><i class="bi bi-exclamation-circle"></i></span>
+                        <div>
+                            <div class="public-kpi-value text-warning" id="cntExtra">@(data.EnLavado + data.EnMantenimiento)</div>
+                            <div class="public-kpi-label">No disponibles</div>
+                            <small class="public-kpi-hint" id="cntExtraHint">
+                                @if (data.EnLavado > 0) { <text>@data.EnLavado lavado</text> }
+                                @if (data.EnLavado > 0 && data.EnMantenimiento > 0) { <text> · </text> }
+                                @if (data.EnMantenimiento > 0) { <text>@data.EnMantenimiento mant.</text> }
+                            </small>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="public-panel public-tarifas-panel">
+                <h2><i class="bi bi-cash-coin"></i> Tarifas vigentes</h2>
+                <ul class="public-tarifas-list" id="tarifasList">
+                    @foreach (var t in data.Tarifas)
+                    {
+                        <li>
+                            <span class="tarifa-tipo">@TipoVehiculoLabel(t.TipoVehiculo)</span>
+                            <span class="tarifa-precio">$@t.PrecioHora.ToString("N0")<small>/hora</small></span>
+                            <span class="tarifa-min">Mín. $@t.PrecioMinimo.ToString("N0")</span>
+                        </li>
+                    }
+                </ul>
+                @if (!data.Tarifas.Any())
+                {
+                    <p class="public-muted mb-0">Consulte en taquilla.</p>
+                }
+            </div>
+
+            <div class="public-panel public-hint-panel">
+                <h2><i class="bi bi-info-circle"></i> Cómo leer el mapa</h2>
+                <ul class="public-hints">
+                    <li><span class="hint-dot hint-libre"></span> Verde — cupo disponible para estacionar</li>
+                    <li><span class="hint-dot hint-ocupado"></span> Rojo — vehículo estacionado</li>
+                    <li><span class="hint-dot hint-lavado"></span> Azul — zona o cupo en lavado</li>
+                    <li><span class="hint-dot hint-mant"></span> Gris — mantenimiento temporal</li>
+                </ul>
+                <p class="public-welcome mb-0"><i class="bi bi-arrow-right-circle"></i> Ingrese por la rampa principal. ¡Bienvenido!</p>
+            </div>
+        </aside>
+    </main>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+    <script src="~/js/parking-map.js" asp-append-version="true"></script>
+    <script src="~/js/signalr-parking.js" asp-append-version="true"></script>
+    <script>
+        const espaciosIniciales = @Html.Raw(JsonSerializer.Serialize(data.EspaciosMapa, jsonOpts));
+        const elementosIniciales = @Html.Raw(JsonSerializer.Serialize(data.ElementosMapa, jsonOpts));
+
+        initParkingMap(espaciosIniciales, elementosIniciales, null, { publicView: true });
+
+        function tickClock() {
+            const el = document.getElementById('publicClock');
+            if (!el) return;
+            el.textContent = new Date().toLocaleString('es-CO', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+        }
+        tickClock();
+        setInterval(tickClock, 1000);
+
+        function tipoVehiculoLabel(t) {
+            const n = typeof t === 'string' ? t : (t?.tipoVehiculo ?? t?.TipoVehiculo ?? '');
+            const map = { Automovil: 'Automóvil', Camioneta: 'Camioneta', Moto: 'Moto', 1: 'Automóvil', 2: 'Camioneta', 3: 'Moto' };
+            return map[n] ?? n;
+        }
+
+        function updatePublicCounters(d) {
+            const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            set('cntDisponibles', d.disponibles ?? d.Disponibles ?? 0);
+            set('cntOcupados', d.ocupados ?? d.Ocupados ?? 0);
+            set('cntTotal', d.total ?? d.Total ?? 0);
+            const lavado = d.enLavado ?? d.EnLavado ?? 0;
+            const mant = d.enMantenimiento ?? d.EnMantenimiento ?? 0;
+            const extra = lavado + mant;
+            const extraEl = document.getElementById('cntExtra');
+            if (extraEl) extraEl.textContent = extra;
+            const hint = document.getElementById('cntExtraHint');
+            if (hint && extra > 0) {
+                const parts = [];
+                if (lavado > 0) parts.push(lavado + ' lavado');
+                if (mant > 0) parts.push(mant + ' mant.');
+                hint.textContent = parts.join(' · ');
+            }
+        }
+
+        window.refreshPublicCounters = function () {
+            const libres = document.querySelectorAll('#parkingMap .parking-space.estado-libre').length;
+            const ocupados = document.querySelectorAll('#parkingMap .parking-space.estado-ocupado').length;
+            const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            set('cntDisponibles', libres);
+            set('cntOcupados', ocupados);
+        };
+
+        window.refreshPublicDisplay = async function () {
+            const d = await (await fetch('/PublicDisplay/Data')).json();
+            updatePublicCounters(d);
+            const espacios = d.espaciosMapa ?? d.EspaciosMapa ?? [];
+            espacios.forEach(e => {
+                if (typeof window.onEspacioActualizado === 'function') window.onEspacioActualizado(e);
+            });
+            const tarifas = d.tarifas ?? d.Tarifas ?? [];
+            const list = document.getElementById('tarifasList');
+            if (list && tarifas.length) {
+                list.innerHTML = tarifas.map(t => {
+                    const tipo = tipoVehiculoLabel(t);
+                    const hora = (t.precioHora ?? t.PrecioHora ?? 0).toLocaleString('es-CO');
+                    const min = (t.precioMinimo ?? t.PrecioMinimo ?? 0).toLocaleString('es-CO');
+                    return `<li>
+                        <span class="tarifa-tipo">${tipo}</span>
+                        <span class="tarifa-precio">$${hora}<small>/hora</small></span>
+                        <span class="tarifa-min">Mín. $${min}</span>
+                    </li>`;
+                }).join('');
+            }
+        };
+    </script>
+</body>
+</html>

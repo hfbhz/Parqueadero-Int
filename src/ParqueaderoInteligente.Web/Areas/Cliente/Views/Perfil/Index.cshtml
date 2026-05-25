@@ -1,0 +1,112 @@
+@model ClientePerfilViewModel
+@{
+    ViewData["Title"] = "Perfil";
+    var u = Model.Usuario;
+    var m = Model.MembresiaActiva;
+}
+@{ ViewData["FlashAlertExtraClass"] = "small py-2 mb-3"; }
+<partial name="_FlashAlerts" />
+
+<div class="client-card text-center">
+    <div class="rounded-circle bg-primary bg-opacity-25 d-inline-flex align-items-center justify-content-center mb-2" style="width:72px;height:72px">
+        <i class="bi bi-person fs-2"></i>
+    </div>
+    <h5 class="mb-0">@u?.Nombre</h5>
+    <p class="text-muted mb-0">@u?.Email</p>
+    @if (m != null)
+    {
+        <span class="badge bg-success mt-2"><i class="bi bi-card-membership"></i> @m.Tipo</span>
+    }
+</div>
+
+@if (Model.RequiereRegistrarPlaca)
+{
+    <div class="alert alert-warning small mb-3" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <strong>Membresía activa:</strong> registre al menos una placa para identificar su vehículo en la entrada.
+    </div>
+}
+
+<div class="client-card">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="mb-0"><i class="bi bi-car-front"></i> Mis vehículos</h6>
+        <span class="badge bg-secondary">@Model.Vehiculos.Count</span>
+    </div>
+
+    @if (Model.Vehiculos.Any())
+    {
+        @foreach (var v in Model.Vehiculos)
+        {
+            <div class="d-flex justify-content-between align-items-center border-bottom py-2 gap-2">
+                @if (!string.IsNullOrEmpty(v.FotoUrl))
+                {
+                    <img src="@v.FotoUrl" alt="Licencia de tránsito @v.Placa" class="rounded flex-shrink-0" width="48" height="48" style="object-fit:cover" title="Licencia de tránsito" />
+                }
+                <div class="flex-grow-1 min-w-0">
+                    <span class="font-monospace fw-bold">@v.Placa</span>
+                    <small class="text-muted d-block">@v.Tipo · @v.Marca@(v.Modelo is "—" or "" ? "" : " " + v.Modelo) · @v.Color</small>
+                </div>
+                @{
+                    var puedeEliminar = !(m != null && Model.Vehiculos.Count == 1);
+                }
+                @if (puedeEliminar)
+                {
+                    <form asp-action="EliminarVehiculo" method="post" class="ms-2"
+                          onsubmit="return confirm('¿Eliminar el vehículo @v.Placa?');">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="vehiculoId" value="@v.Id" />
+                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <span class="badge text-bg-secondary" title="Con membresía activa debe conservar al menos una placa">
+                        <i class="bi bi-lock"></i>
+                    </span>
+                }
+            </div>
+        }
+    }
+    else
+    {
+        <p class="text-muted small mb-3">No tiene vehículos registrados.</p>
+    }
+
+    <div class="border border-secondary rounded p-3 mt-2">
+        <form asp-action="AgregarVehiculo" method="post" enctype="multipart/form-data" novalidate data-vehiculo-catalog>
+            @Html.AntiForgeryToken()
+            @{
+                ViewContext.ViewData.TemplateInfo.HtmlFieldPrefix = "NuevoVehiculo";
+                ViewData["RegistroVehiculoTitulo"] = Model.Vehiculos.Any() ? "Agregar otro vehículo" : "Registrar placa";
+            }
+            <partial name="_RegistroVehiculoRapido" model="Model.NuevoVehiculo" />
+        </form>
+    </div>
+</div>
+
+<div class="client-card">
+    <h6>Pagos recientes</h6>
+    @if (!Model.PagosRecientes.Any())
+    {
+        <p class="text-muted small mb-0">Sin pagos registrados.</p>
+    }
+    @foreach (var p in Model.PagosRecientes)
+    {
+        <div class="d-flex justify-content-between border-bottom py-2">
+            <span>@p.Metodo</span>
+            <span>$@p.Monto.ToString("N0")</span>
+        </div>
+    }
+</div>
+
+<form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="mt-2">
+    @Html.AntiForgeryToken()
+    <button class="btn btn-outline-danger w-100">Cerrar sesión</button>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <partial name="_RegistroVehiculoScripts" />
+}

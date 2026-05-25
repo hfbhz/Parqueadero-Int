@@ -1,0 +1,12 @@
+@model EspacioFormViewModel
+@{ ViewData["Title"] = "Nuevo espacio"; }
+<h2>Nuevo espacio</h2>
+<form asp-action="Create" method="post">@Html.AntiForgeryToken()
+<div class="row g-3">
+<div class="col-md-4"><label class="form-label">Número</label><input asp-for="Numero" class="form-control"/></div>
+<div class="col-md-4"><label class="form-label">X</label><input asp-for="PosicionX" class="form-control"/></div>
+<div class="col-md-4"><label class="form-label">Y</label><input asp-for="PosicionY" class="form-control"/></div>
+<div class="col-md-4"><label class="form-label">Estado</label><select asp-for="Estado" asp-items="Html.GetEnumSelectList<EstadoEspacio>()" class="form-select"></select></div>
+</div>
+<button type="submit" class="btn btn-primary mt-3">Guardar</button>
+</form>

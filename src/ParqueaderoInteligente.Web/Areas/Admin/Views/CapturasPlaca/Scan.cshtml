@@ -1,0 +1,110 @@
+@model CapturaPlacaFormViewModel
+@{ ViewData["Title"] = "Control de acceso LPR"; }
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="mb-1"><i class="bi bi-camera-video"></i> LPR — Control de acceso</h2>
+        <p class="text-muted mb-0">3 lecturas OCR en vivo, <strong>1 sola foto</strong> al confirmar, palanca animada y espera antes del siguiente vehículo.</p>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm" asp-action="Index">Historial</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card bg-dark border-secondary">
+            <div class="card-body">
+                <div class="ratio ratio-16x9 bg-black rounded mb-3 overflow-hidden position-relative" id="cameraWrapper">
+                    <video id="cameraVideo" autoplay playsinline muted class="w-100 h-100 object-fit-cover"></video>
+                    <canvas id="captureCanvas" class="d-none"></canvas>
+                    <div class="lpr-plate-guide">
+                        <span class="lpr-guide-letters">ABC</span>
+                        <span class="lpr-guide-digits">123</span>
+                    </div>
+                    <div id="scanOverlay" class="scan-overlay d-none">
+                        <span id="scanBadge" class="badge rounded-pill scan-badge-pulse bg-primary">Leyendo placa...</span>
+                    </div>
+                    <div id="captureFlash" class="capture-flash d-none"></div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <button type="button" id="btnStartCamera" class="btn btn-primary"><i class="bi bi-camera-video"></i> Activar LPR</button>
+                    <button type="button" id="btnStopCamera" class="btn btn-outline-danger d-none"><i class="bi bi-stop-circle"></i> Detener</button>
+                </div>
+                <div id="ocrStatus" class="small text-muted">Formato: 3 letras + 3 números (ABC123)</div>
+                <p id="ocrDebugText" class="small text-info mt-1 mb-0"></p>
+
+                <div id="manualPlacaPanel" class="lpr-manual-panel d-none mt-3 p-3 border border-warning rounded">
+                    <label for="manualPlacaInput" class="form-label mb-1">
+                        <i class="bi bi-pencil-square text-warning"></i> Corregir placa manualmente
+                    </label>
+                    <div class="input-group">
+                        <input type="text" id="manualPlacaInput" class="form-control form-control-lg text-uppercase font-monospace"
+                               maxlength="6" placeholder="ABC123" autocomplete="off" />
+                        <button type="button" id="btnConfirmManualPlaca" class="btn btn-warning">Confirmar e ingresar</button>
+                    </div>
+                    <p class="small text-muted mb-0 mt-2">Use esto cuando el OCR no lea bien letras o números.</p>
+                </div>
+
+                <div id="captureResultPanel" class="lpr-capture-panel d-none mt-3">
+                    <div class="lpr-capture-header">
+                        <i class="bi bi-check-circle-fill text-success"></i>
+                        <span>Placa reconocida — foto capturada</span>
+                    </div>
+                    <div class="row g-3 align-items-start">
+                        <div class="col-sm-5">
+                            <div class="lpr-capture-photo-wrap">
+                                <img id="capturePhoto" class="lpr-capture-photo" alt="Foto de la placa" />
+                                <canvas id="cropCanvas" class="d-none"></canvas>
+                            </div>
+                            <p class="small text-muted text-center mt-2 mb-0" id="captureTime"></p>
+                        </div>
+                        <div class="col-sm-7">
+                            <div id="vehicleInfoPanel" class="lpr-info-panel"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <input type="hidden" id="placaInput" asp-for="PlacaManual" />
+                <select class="d-none" id="tipoCaptura" asp-for="TipoCaptura" asp-items="Html.GetEnumSelectList<TipoCaptura>()"></select>
+                <select class="d-none" id="metodoPago" asp-for="MetodoPagoSalida" asp-items="Html.GetEnumSelectList<MetodoPago>()"></select>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="lpr-gate-panel card bg-dark border-secondary">
+            <div class="card-body text-center p-4">
+                <p class="text-muted small mb-3 text-uppercase tracking-wide">Mecanismo de acceso</p>
+
+                <div class="gate-scene mb-3" id="gateScene">
+                    <div class="gate-pillar gate-pillar-left"></div>
+                    <div class="gate-pillar gate-pillar-right"></div>
+                    <div class="gate-barrier" id="gateBarrier">
+                        <div class="gate-bar-stripes"></div>
+                    </div>
+                </div>
+
+                <div class="lpr-placa-box mb-3" id="gatePlacaBox">
+                    <span class="lpr-placa-letters" id="gatePlacaLetters">— — —</span>
+                    <span class="lpr-placa-digits" id="gatePlacaDigits">— — —</span>
+                </div>
+
+                <p class="fw-semibold mb-1" id="gateClienteText">Esperando vehículo</p>
+                <p class="small text-muted mb-2" id="gateDetalleText">Active la cámara LPR</p>
+
+                <div class="gate-lever-visual d-none" id="gateLever" aria-hidden="true">
+                    <div class="gate-lever-arm" id="gateLeverArm"></div>
+                    <div class="gate-lever-base"></div>
+                </div>
+
+                <p class="small mt-2 mb-0" id="gateStatusText">Barrera cerrada</p>
+            </div>
+        </div>
+
+        <div id="resultPanel" class="alert d-none mt-3" role="alert"></div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script src="~/js/plate-capture.js?v=7"></script>
+}

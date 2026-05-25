@@ -1,0 +1,387 @@
+@model IEnumerable<MembresiaDto>
+@using ParqueaderoInteligente.Domain.Enums
+@{
+    ViewData["Title"] = "Membresías";
+    var busqueda = ViewBag.Busqueda as string ?? "";
+    var renovacionesPendientes = (IReadOnlyList<PagoDto>)ViewBag.RenovacionesPendientes ?? Array.Empty<PagoDto>();
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="mb-0"><i class="bi bi-card-membership"></i> Membresías</h2>
+    <a class="btn btn-primary" asp-action="Create"><i class="bi bi-plus-lg"></i> Nueva</a>
+</div>
+
+@if (renovacionesPendientes.Any())
+{
+    <div class="card bg-dark border-warning mb-3">
+        <div class="card-header border-warning py-2">
+            <strong><i class="bi bi-cash-coin"></i> Renovaciones en efectivo pendientes de confirmar</strong>
+            <span class="badge text-bg-warning text-dark ms-2">@renovacionesPendientes.Count</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-dark table-sm mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th>Referencia</th>
+                            <th>Cliente</th>
+                            <th>Meses</th>
+                            <th>Monto</th>
+                            <th>Fecha solicitud</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var p in renovacionesPendientes)
+                    {
+                        <tr>
+                            <td class="font-monospace small">@p.Referencia</td>
+                            <td>@p.UsuarioNombre</td>
+                            <td>@p.MembresiaRenovacionMeses</td>
+                            <td>$@p.Monto.ToString("N0")</td>
+                            <td class="small text-nowrap">@AppTime.FormatDateTime(p.Fecha)</td>
+                            <td class="text-end">
+                                <form asp-action="ConfirmarRenovacionEfectivo" method="post" class="d-inline"
+                                      onsubmit="return confirm('¿Confirmar que el cliente pagó en taquilla?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="pagoId" value="@p.Id" />
+                                    <button type="submit" class="btn btn-sm btn-success">
+                                        <i class="bi bi-check-lg"></i> Confirmar pago
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+<form method="get" asp-action="Index" class="card bg-dark border-secondary mb-3">
+    <div class="card-body py-3">
+        <label class="form-label small text-muted mb-1">Buscar por cliente, documento, correo, placa o plan</label>
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="text" name="busqueda" class="form-control" placeholder="Ej. María, 1001234567, ABC123, Mensual"
+                   value="@busqueda" />
+            <button type="submit" class="btn btn-primary">Buscar</button>
+            @if (!string.IsNullOrEmpty(busqueda))
+            {
+                <a asp-action="Index" class="btn btn-outline-secondary">Limpiar</a>
+            }
+        </div>
+        <div class="form-text mt-2 mb-0">Coincidencias parciales en nombre, documento, correo, placas y tipo de membresía. Haga clic en una fila para ver el detalle.</div>
+    </div>
+</form>
+
+@if (!string.IsNullOrEmpty(busqueda))
+{
+    <p class="text-muted small mb-2">
+        Resultados para <strong>@busqueda</strong>: @Model.Count() membresía(s)
+    </p>
+}
+
+@if (!Model.Any())
+{
+    <div class="alert alert-secondary">
+        @if (!string.IsNullOrEmpty(busqueda))
+        {
+            <text>No hay membresías que coincidan con la búsqueda.</text>
+        }
+        else
+        {
+            <text>No hay membresías registradas.</text>
+        }
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-dark table-modern align-middle" id="tablaMembresias">
+            <thead>
+                <tr>
+                    <th>Cliente</th>
+                    <th>Placas</th>
+                    <th>Tipo</th>
+                    <th>Inicio</th>
+                    <th>Fin</th>
+                    <th>Activa</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var m in Model)
+                {
+                    var sinPlacas = string.Equals(m.PlacasTexto, "N/A", StringComparison.OrdinalIgnoreCase);
+                    var inicioLocal = AppTime.FromUtc(m.Inicio).ToString("dd/MM/yyyy");
+                    var finLocal = AppTime.FromUtc(m.Fin).ToString("dd/MM/yyyy");
+                    var tipoCompleto = m.Tipo
+                        + (m.DuracionMeses > 0 ? $" ({m.DuracionMeses} mes/es)" : "")
+                        + (m.LavadoGratisIncluido ? " · lavado gratis" : "");
+                    <tr class="membresia-row"
+                        role="button"
+                        tabindex="0"
+                        title="Ver detalle"
+                        data-id="@m.Id"
+                        data-usuario-id="@m.UsuarioId"
+                        data-cliente="@m.UsuarioNombre"
+                        data-documento="@m.UsuarioDocumento"
+                        data-email="@(m.UsuarioEmail ?? "")"
+                        data-telefono="@(m.UsuarioTelefono ?? "")"
+                        data-tipo="@tipoCompleto"
+                        data-inicio="@inicioLocal"
+                        data-fin="@finLocal"
+                        data-activa="@(m.Activa ? "true" : "false")"
+                        data-placas="@m.PlacasTexto"
+                        data-lavado-gratis="@(m.LavadoGratisIncluido ? "true" : "false")"
+                        data-precio-mes="@m.PrecioPlan"
+                        data-duracion-plan="@m.DuracionMeses"
+                        data-tipo-nombre="@m.Tipo">
+                        <td>@m.UsuarioNombre</td>
+                        <td>
+                            @if (sinPlacas)
+                            {
+                                <span class="text-muted">N/A</span>
+                            }
+                            else
+                            {
+                                @foreach (var placa in m.PlacasTexto.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+                                {
+                                    <span class="badge text-bg-secondary font-monospace me-1">@placa</span>
+                                }
+                            }
+                        </td>
+                        <td>@tipoCompleto</td>
+                        <td>@inicioLocal</td>
+                        <td>@finLocal</td>
+                        <td>
+                            @if (m.Activa)
+                            {
+                                <span class="badge text-bg-success">Sí</span>
+                            }
+                            else
+                            {
+                                <span class="badge text-bg-secondary">No</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<div class="modal fade" id="modalMembresiaDetalle" tabindex="-1" aria-labelledby="modalMembresiaDetalleLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title" id="modalMembresiaDetalleLabel">
+                    <i class="bi bi-person-vcard"></i> <span id="detalleClienteTitulo">Cliente</span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <h6 class="text-muted small text-uppercase mb-2">Cliente</h6>
+                        <dl class="row small mb-0">
+                            <dt class="col-4 text-muted">Nombre</dt>
+                            <dd class="col-8 mb-2" id="detalleNombre">—</dd>
+                            <dt class="col-4 text-muted">Documento</dt>
+                            <dd class="col-8 mb-2" id="detalleDocumento">—</dd>
+                            <dt class="col-4 text-muted">Correo</dt>
+                            <dd class="col-8 mb-2" id="detalleEmail">—</dd>
+                            <dt class="col-4 text-muted">Teléfono</dt>
+                            <dd class="col-8 mb-0" id="detalleTelefono">—</dd>
+                        </dl>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-muted small text-uppercase mb-2">Membresía</h6>
+                        <dl class="row small mb-0">
+                            <dt class="col-4 text-muted">Plan</dt>
+                            <dd class="col-8 mb-2" id="detalleTipo">—</dd>
+                            <dt class="col-4 text-muted">Inicio</dt>
+                            <dd class="col-8 mb-2" id="detalleInicio">—</dd>
+                            <dt class="col-4 text-muted">Fin</dt>
+                            <dd class="col-8 mb-2" id="detalleFin">—</dd>
+                            <dt class="col-4 text-muted">Estado</dt>
+                            <dd class="col-8 mb-0" id="detalleActiva">—</dd>
+                        </dl>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-muted small text-uppercase mb-2">Plan y vigencia</h6>
+                        <dl class="row small mb-0">
+                            <dt class="col-5 text-muted">Precio / mes</dt>
+                            <dd class="col-7 mb-2" id="detallePrecioMes">—</dd>
+                            <dt class="col-5 text-muted">Plan inicial</dt>
+                            <dd class="col-7 mb-2" id="detallePlanInicial">—</dd>
+                            <dt class="col-5 text-muted">Meses agregados</dt>
+                            <dd class="col-7 mb-2" id="detalleMesesAgregados">—</dd>
+                            <dt class="col-5 text-muted">Pagado renov.</dt>
+                            <dd class="col-7 mb-0" id="detalleTotalRenov">—</dd>
+                        </dl>
+                    </div>
+                    <div class="col-12">
+                        <h6 class="text-muted small text-uppercase mb-2">Placas registradas</h6>
+                        <div id="detallePlacas" class="d-flex flex-wrap gap-1">—</div>
+                    </div>
+                    <div class="col-12">
+                        <h6 class="text-muted small text-uppercase mb-2">Historial de renovaciones</h6>
+                        <div id="detalleHistorial" class="small text-muted">Seleccione una membresía para ver movimientos.</div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-secondary">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>
+                <a id="detalleLinkUsuario" class="btn btn-primary" asp-area="Admin" asp-controller="Usuarios" asp-action="Edit">
+                    <i class="bi bi-pencil-square"></i> Editar cliente
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<style>
+    .membresia-row { cursor: pointer; }
+    .membresia-row:hover { background-color: rgba(255, 255, 255, 0.06); }
+    .membresia-row:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: -2px; }
+</style>
+<script>
+    (function () {
+        const modalEl = document.getElementById('modalMembresiaDetalle');
+        if (!modalEl) return;
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+
+        function textoOGuion(val) {
+            const t = (val || '').trim();
+            return t || '—';
+        }
+
+        function renderPlacas(placasTexto) {
+            const cont = document.getElementById('detallePlacas');
+            cont.innerHTML = '';
+            const raw = (placasTexto || '').trim();
+            if (!raw || raw.toUpperCase() === 'N/A') {
+                cont.innerHTML = '<span class="text-muted">N/A</span>';
+                return;
+            }
+            raw.split(',').map(p => p.trim()).filter(Boolean).forEach(placa => {
+                const badge = document.createElement('span');
+                badge.className = 'badge text-bg-secondary font-monospace';
+                badge.textContent = placa;
+                cont.appendChild(badge);
+            });
+        }
+
+        const historialUrl = '@Url.Action("HistorialRenovaciones", "Membresias", new { area = "Admin" })';
+
+        function formatoPeso(n) {
+            return '$' + Number(n || 0).toLocaleString('es-CO');
+        }
+
+        function nombreMetodo(m) {
+            if (m === 1) return 'Efectivo';
+            if (m === 2) return 'Tarjeta';
+            if (m === 3) return 'Nequi';
+            return 'Otro';
+        }
+
+        function renderHistorial(movimientos) {
+            const cont = document.getElementById('detalleHistorial');
+            if (!movimientos || movimientos.length === 0) {
+                cont.innerHTML = '<span class="text-muted">Sin movimientos de renovación.</span>';
+                return;
+            }
+            let html = '<div class="table-responsive"><table class="table table-dark table-sm mb-0 align-middle"><thead><tr>' +
+                '<th>Fecha</th><th>Meses</th><th>Monto</th><th>Pago</th><th>Estado</th></tr></thead><tbody>';
+            movimientos.forEach(mov => {
+                const badge = mov.confirmado ? 'success' : (mov.metodo === 1 ? 'warning' : 'secondary');
+                const fecha = mov.fecha ? new Date(mov.fecha).toLocaleString('es-CO') : '—';
+                html += `<tr><td class="text-nowrap small">${fecha}</td><td>+${mov.meses}</td>` +
+                    `<td>${formatoPeso(mov.monto)}</td><td>${nombreMetodo(mov.metodo)}</td>` +
+                    `<td><span class="badge text-bg-${badge}">${mov.estado || '—'}</span>` +
+                    (mov.referencia ? `<div class="font-monospace text-muted" style="font-size:0.7rem">${mov.referencia}</div>` : '') +
+                    '</td></tr>';
+            });
+            html += '</tbody></table></div>';
+            cont.innerHTML = html;
+        }
+
+        async function cargarHistorial(membresiaId, precioMes) {
+            const cont = document.getElementById('detalleHistorial');
+            cont.innerHTML = '<span class="text-muted"><span class="spinner-border spinner-border-sm"></span> Cargando...</span>';
+            document.getElementById('detalleMesesAgregados').textContent = '—';
+            document.getElementById('detalleTotalRenov').textContent = '—';
+            try {
+                const r = await fetch(historialUrl + '?id=' + encodeURIComponent(membresiaId));
+                if (!r.ok) throw new Error('Error al cargar');
+                const data = await r.json();
+                const confirmados = data.filter(m => m.confirmado);
+                const mesesAgregados = confirmados.reduce((s, m) => s + (m.meses || 0), 0);
+                const totalPagado = confirmados.reduce((s, m) => s + (m.monto || 0), 0);
+                document.getElementById('detalleMesesAgregados').textContent =
+                    mesesAgregados > 0 ? `+${mesesAgregados} mes(es)` : 'Sin renovaciones aplicadas';
+                document.getElementById('detalleTotalRenov').textContent = formatoPeso(totalPagado);
+                renderHistorial(data);
+            } catch {
+                cont.innerHTML = '<span class="text-danger">No se pudo cargar el historial.</span>';
+            }
+        }
+
+        function abrirDetalle(row) {
+            const d = row.dataset;
+            document.getElementById('detalleClienteTitulo').textContent = d.cliente || 'Cliente';
+            document.getElementById('detalleNombre').textContent = textoOGuion(d.cliente);
+            document.getElementById('detalleDocumento').textContent = textoOGuion(d.documento);
+            document.getElementById('detalleEmail').textContent = textoOGuion(d.email);
+            document.getElementById('detalleTelefono').textContent = textoOGuion(d.telefono);
+            document.getElementById('detalleTipo').textContent = textoOGuion(d.tipo);
+            document.getElementById('detalleInicio').textContent = textoOGuion(d.inicio);
+            document.getElementById('detalleFin').textContent = textoOGuion(d.fin);
+
+            const precioMes = Number(d.precioMes || 0);
+            const duracionPlan = Number(d.duracionPlan || 0);
+            document.getElementById('detallePrecioMes').textContent = formatoPeso(precioMes) + ' / mes';
+            document.getElementById('detallePlanInicial').textContent =
+                duracionPlan > 0
+                    ? `${duracionPlan} mes(es) · ${formatoPeso(precioMes * duracionPlan)} estimado`
+                    : '—';
+
+            const activa = d.activa === 'true';
+            const activaEl = document.getElementById('detalleActiva');
+            activaEl.innerHTML = activa
+                ? '<span class="badge text-bg-success">Activa</span>'
+                : '<span class="badge text-bg-secondary">Inactiva</span>';
+
+            renderPlacas(d.placas);
+
+            const link = document.getElementById('detalleLinkUsuario');
+            if (d.usuarioId) {
+                link.href = '@Url.Action("Edit", "Usuarios", new { area = "Admin" })?id=' + encodeURIComponent(d.usuarioId);
+                link.classList.remove('disabled');
+                link.removeAttribute('aria-disabled');
+            } else {
+                link.href = '#';
+                link.classList.add('disabled');
+                link.setAttribute('aria-disabled', 'true');
+            }
+
+            if (d.id) cargarHistorial(d.id, precioMes);
+            else document.getElementById('detalleHistorial').innerHTML = '<span class="text-muted">—</span>';
+
+            modal.show();
+        }
+
+        document.querySelectorAll('.membresia-row').forEach(row => {
+            row.addEventListener('click', () => abrirDetalle(row));
+            row.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    abrirDetalle(row);
+                }
+            });
+        });
+    })();
+</script>
+}

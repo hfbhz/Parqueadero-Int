@@ -1,0 +1,101 @@
+@{
+    ViewData["Title"] = "Inicio";
+    var pub = (PublicDisplayDto)ViewBag.Public;
+    var usuario = ViewBag.Usuario as UsuarioDto;
+    var saludo = AppTime.SaludoPorHora();
+    var tituloBienvenida = string.IsNullOrWhiteSpace(usuario?.Nombre)
+        ? saludo
+        : $"{saludo}, {usuario!.Nombre.Trim()}";
+    var parqueos = (IReadOnlyList<ParqueoDto>)ViewBag.Parqueos;
+    var espaciosMapa = (IReadOnlyList<EspacioDto>)ViewBag.EspaciosMapa;
+    var elementosMapa = (IReadOnlyList<ElementoMapaDto>)ViewBag.ElementosMapa;
+    var libresMapa = espaciosMapa.Count(e => e.Estado == EstadoEspacio.Libre);
+}
+<link rel="stylesheet" href="~/css/parking-map.css?v=13" asp-append-version="true" />
+
+<div class="client-home-page">
+@if (ViewBag.RequiereRegistrarPlaca == true)
+{
+    <div class="alert alert-warning small mb-3" role="alert">
+        <i class="bi bi-car-front"></i>
+        Tiene membresía activa. <a asp-area="Cliente" asp-controller="Perfil" asp-action="Index" class="alert-link fw-semibold">Registre su placa</a> para identificar su vehículo.
+    </div>
+}
+<div class="client-hero client-hero-compact">
+    <h1 class="h4 mb-0">@tituloBienvenida</h1>
+</div>
+
+<div class="client-card client-stats-compact">
+    <div class="row text-center g-2 mb-0">
+        <div class="col-6"><p class="text-success fw-bold fs-5 mb-0">@pub.Disponibles</p><small class="text-muted">Libres</small></div>
+        <div class="col-6"><p class="text-danger fw-bold fs-5 mb-0">@pub.Ocupados</p><small class="text-muted">Ocupados</small></div>
+    </div>
+</div>
+
+<div class="client-card client-map-section">
+    <div class="client-map-header">
+        <div>
+            <h5 class="mb-1"><i class="bi bi-map"></i> Mapa del parqueadero</h5>
+            <div class="map-legend-mini">
+                <span class="badge estado-libre">Libre</span>
+                <span class="badge estado-ocupado">Ocupado</span>
+                <span class="badge estado-mantenimiento">Mantenimiento</span>
+            </div>
+        </div>
+        <span class="badge estado-libre" id="mapaLibresBadge">@libresMapa libres</span>
+    </div>
+    <div class="client-parking-map-wrap" id="clientMapWrap">
+        <div class="client-map-scaler" id="clientMapScaler">
+            <div id="parkingMap" class="parking-map"></div>
+        </div>
+    </div>
+</div>
+
+<div class="client-card">
+    <h5>Últimos parqueos</h5>
+    @if (!parqueos.Any())
+    {
+        <p class="text-muted mb-0">Sin historial reciente.</p>
+    }
+    @foreach (var p in parqueos.Take(5))
+    {
+        <div class="d-flex justify-content-between border-bottom py-2">
+            <span>@p.Placa · @p.Espacio</span>
+            <small>@AppTime.FormatDateTime(p.Entrada)</small>
+        </div>
+    }
+</div>
+</div>
+
+@section Scripts {
+<script src="~/js/parking-map.js?v=26" asp-append-version="true"></script>
+<script>
+    initParkingMap(
+        @Html.Raw(System.Text.Json.JsonSerializer.Serialize(espaciosMapa)),
+        @Html.Raw(System.Text.Json.JsonSerializer.Serialize(elementosMapa)),
+        null,
+        { clientView: true }
+    );
+
+    window.refreshClientMapLibres = function () {
+        const n = document.querySelectorAll('#parkingMap .parking-space.estado-libre').length;
+        const badge = document.getElementById('mapaLibresBadge');
+        if (badge) badge.textContent = n + (n === 1 ? ' libre' : ' libres');
+        if (typeof window.fitClientMapViewport === 'function') window.fitClientMapViewport();
+    };
+
+    const prevOnEspacio = window.onEspacioActualizado;
+    window.onEspacioActualizado = function (espacio) {
+        if (typeof prevOnEspacio === 'function') prevOnEspacio(espacio);
+        if (typeof window.refreshPublicDisplay === 'function') window.refreshPublicDisplay();
+        if (typeof window.refreshClientMapLibres === 'function') window.refreshClientMapLibres();
+    };
+
+    window.refreshPublicDisplay = async function () {
+        const d = await (await fetch('/PublicDisplay/Data')).json();
+        const nums = document.querySelectorAll('.client-stats-compact .fw-bold.fs-5');
+        if (nums[0]) nums[0].textContent = d.disponibles;
+        if (nums[1]) nums[1].textContent = d.ocupados;
+    };
+</script>
+}

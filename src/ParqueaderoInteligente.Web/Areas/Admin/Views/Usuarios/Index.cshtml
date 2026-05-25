@@ -1,0 +1,102 @@
+@model IEnumerable<UsuarioDto>
+@using ParqueaderoInteligente.Domain.Constants
+@{
+    ViewData["Title"] = "Usuarios";
+    var busqueda = ViewBag.Busqueda as string ?? "";
+    var descendente = ViewBag.Descendente is true;
+    var membresiaIds = ViewBag.MembresiaUsuarioIds as HashSet<string> ?? new HashSet<string>();
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="mb-0"><i class="bi bi-people"></i> Usuarios</h2>
+    <a class="btn btn-primary" asp-action="Create"><i class="bi bi-person-plus"></i> Nuevo</a>
+</div>
+
+<form method="get" asp-action="Index" class="card bg-dark border-secondary mb-3">
+    <div class="card-body py-3">
+        <input type="hidden" name="descendente" value="@(descendente ? "true" : "false")" />
+        <label class="form-label small text-muted mb-1">Buscar por nombre, documento o correo</label>
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="text" name="busqueda" class="form-control" placeholder="Ej. María, 1001234567, cliente@mail.com"
+                   value="@busqueda" />
+            <button type="submit" class="btn btn-primary">Buscar</button>
+            @if (!string.IsNullOrEmpty(busqueda))
+            {
+                <a asp-action="Index" asp-route-descendente="@descendente" class="btn btn-outline-secondary">Limpiar</a>
+            }
+        </div>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
+            <div class="form-text mb-0">
+                Ordenados por fecha de registro (@(descendente ? "más recientes primero" : "más antiguos primero")). Coincidencias parciales.
+            </div>
+            <a asp-action="Index" asp-route-busqueda="@busqueda" asp-route-descendente="@(!descendente)"
+               class="btn btn-sm btn-outline-secondary" title="Invertir orden por fecha de registro">
+                <i class="bi bi-arrow-down-up"></i> @(descendente ? "Ver más antiguos primero" : "Ver más recientes primero")
+            </a>
+        </div>
+    </div>
+</form>
+
+@if (!string.IsNullOrEmpty(busqueda))
+{
+    <p class="text-muted small mb-2">
+        Resultados para <strong>@busqueda</strong>: @Model.Count() usuario(s)
+    </p>
+}
+
+<div class="table-responsive">
+    <table class="table table-dark table-modern table-hover align-middle mb-0">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Registro</th>
+                <th>Nombre</th>
+                <th>Documento</th>
+                <th>Correo</th>
+                <th>Roles</th>
+                <th>Tipo</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        @{
+            var n = 0;
+        }
+        @foreach (var u in Model)
+        {
+            n++;
+            <tr>
+                <td class="text-muted">@n</td>
+                <td class="small text-nowrap">@AppTime.FormatDateTime(u.FechaRegistro)</td>
+                <td>@u.Nombre</td>
+                <td class="font-monospace">@u.Documento</td>
+                <td>@u.Email</td>
+                <td class="small">@string.Join(", ", u.Roles)</td>
+                <td class="small">
+                    @if (!u.Roles.Contains(AppRoles.Cliente))
+                    {
+                        <span class="badge bg-info text-dark">Staff</span>
+                    }
+                    else if (membresiaIds.Contains(u.Id))
+                    {
+                        <span class="badge bg-success">Membresía</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">Ocasional</span>
+                    }
+                </td>
+                <td><a asp-action="Edit" asp-route-id="@u.Id" class="parqueo-accion-link">Editar</a></td>
+            </tr>
+        }
+        @if (!Model.Any())
+        {
+            <tr>
+                <td colspan="8" class="text-muted text-center py-4">
+                    @(string.IsNullOrEmpty(busqueda) ? "No hay usuarios registrados." : "No hay usuarios que coincidan con la búsqueda.")
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

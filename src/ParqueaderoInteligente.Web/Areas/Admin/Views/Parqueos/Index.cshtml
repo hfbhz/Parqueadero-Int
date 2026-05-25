@@ -1,0 +1,185 @@
+@model IEnumerable<ParqueoDto>
+@{
+    ViewData["Title"] = "Parqueos";
+    var placaBusqueda = ViewBag.PlacaBusqueda as string ?? "";
+    var activo = Model.FirstOrDefault(p => p.Activo);
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="mb-0"><i class="bi bi-car-front"></i> Parqueos</h2>
+    <a class="btn btn-success" asp-action="Entrada"><i class="bi bi-box-arrow-in-right"></i> Registrar entrada</a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+<form method="get" asp-action="Index" class="card bg-dark border-secondary mb-3">
+    <div class="card-body py-3">
+        <label class="form-label small text-muted mb-1">Buscar por placa</label>
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="text" name="placa" class="form-control font-monospace text-uppercase" placeholder="Ej. ABC123"
+                   value="@placaBusqueda" maxlength="10" />
+            <button type="submit" class="btn btn-primary">Buscar</button>
+            @if (!string.IsNullOrEmpty(placaBusqueda))
+            {
+                <a asp-action="Index" class="btn btn-outline-secondary">Limpiar</a>
+            }
+        </div>
+        <div class="form-text">Coincidencias parciales. Máximo 100 registros.</div>
+    </div>
+</form>
+
+@if (!string.IsNullOrEmpty(placaBusqueda))
+{
+    <p class="text-muted small mb-2">
+        Resultados para <strong class="font-monospace text-white">@placaBusqueda</strong>: @Model.Count() registro(s)
+    </p>
+    @if (activo != null)
+    {
+        <div class="alert parqueo-alerta-activo mb-3">
+            <strong><i class="bi bi-p-circle"></i> Parqueo activo:</strong>
+            placa <span class="font-monospace fw-bold">@activo.Placa</span> en cupo <strong>@activo.Espacio</strong>
+            desde @activo.Entrada.ToLocalTime().ToString("g").
+        </div>
+    }
+    else if (!Model.Any())
+    {
+        <div class="alert alert-secondary">No hay parqueos con esa placa.</div>
+    }
+}
+
+<div class="table-responsive">
+    <table class="table table-dark table-modern table-hover align-middle">
+        <thead>
+            <tr>
+                <th>Placa</th>
+                <th>Espacio</th>
+                <th>Entrada</th>
+                <th>Salida</th>
+                <th>Valor</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+        @if (!Model.Any())
+        {
+            <tr><td colspan="7" class="text-muted text-center py-4">Sin registros para mostrar.</td></tr>
+        }
+        @foreach (var p in Model)
+        {
+            var imgThumb = p.ImagenRecorteUrl ?? p.ImagenPlacaUrl;
+            var imgFull = p.ImagenPlacaUrl ?? p.ImagenRecorteUrl;
+            <tr class="@(p.Activo ? "parqueo-row-activo" : "")">
+                <td>
+                    <button type="button"
+                            class="btn btn-link p-0 font-monospace fw-bold parqueo-placa-btn text-decoration-none"
+                            data-placa="@p.Placa"
+                            data-img="@imgThumb"
+                            data-img-full="@imgFull"
+                            title="Ver foto de placa">
+                        @p.Placa
+                    </button>
+                </td>
+                <td>@p.Espacio</td>
+                <td>@p.Entrada.ToLocalTime().ToString("g")</td>
+                <td>@(p.Salida?.ToLocalTime().ToString("g") ?? "—")</td>
+                <td class="parqueo-valor-cell" data-parqueo-id="@p.Id" data-valor-activo="@(p.Activo ? "1" : "0")">
+                    @if (p.ValorEnVivo)
+                    {
+                        var minsAct = Math.Max(0, (int)(DateTime.UtcNow - p.Entrada).TotalMinutes);
+                        <span class="parqueo-valor-monto fw-semibold text-warning" data-valor-monto>$@p.ValorTotal.ToString("N0")</span>
+                        <span class="d-block small text-muted parqueo-valor-detalle" data-valor-detalle>@(minsAct < 60 ? $"{minsAct} min" : $"{minsAct / 60} h {minsAct % 60} min") · est.</span>
+                    }
+                    else
+                    {
+                        <span class="parqueo-valor-monto">$@p.ValorTotal.ToString("N0")</span>
+                    }
+                </td>
+                <td>
+                    @if (p.Activo)
+                    { <span class="badge bg-warning text-dark">Activo</span> }
+                    else
+                    { <span class="badge bg-secondary">Cerrado</span> }
+                </td>
+                <td class="parqueo-acciones small">
+                    @if (p.Activo)
+                    {
+                        <a asp-action="Salida" asp-route-id="@p.Id" class="parqueo-accion-link">Registrar salida</a>
+                        <span class="text-muted">·</span>
+                        @if (p.EspacioId > 0)
+                        {
+                            <a asp-area="Admin" asp-controller="Mapa" asp-action="Index" asp-route-espacioId="@p.EspacioId" class="parqueo-accion-link">Ver mapa</a>
+                        }
+                        else
+                        {
+                            <a asp-area="Admin" asp-controller="Mapa" asp-action="Index" class="parqueo-accion-link">Ver mapa</a>
+                        }
+                    }
+                    else if (p.FacturaId.HasValue || !string.IsNullOrEmpty(p.FacturaPdfUrl))
+                    {
+                        <a asp-action="Factura" asp-route-parqueoId="@p.Id" target="_blank" rel="noopener" class="parqueo-accion-link">Ver factura</a>
+                    }
+                    else
+                    {
+                        <span class="text-muted">Sin factura</span>
+                        <span class="text-muted">·</span>
+                        <a asp-action="Resumen" asp-route-id="@p.Id" class="parqueo-accion-link">Ver detalle</a>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+<div class="modal fade" id="modalPlacaFoto" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark text-white">
+            <div class="modal-header">
+                <h5 class="modal-title">Placa <span id="modalPlacaFotoTitulo" class="font-monospace"></span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <img id="modalPlacaFotoImg" alt="Foto de placa" class="parqueo-placa-foto-img d-none" />
+                <p id="modalPlacaFotoSin" class="text-muted mb-0 d-none">No hay foto de placa registrada para este parqueo.</p>
+                <a id="modalPlacaFotoAbrir" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-outline-light mt-2 d-none">Abrir imagen completa</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script src="~/js/parqueos-valor-vivo.js?v=1"></script>
+<script>
+    document.querySelectorAll('.parqueo-placa-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const placa = btn.dataset.placa || '';
+            const img = btn.dataset.img || btn.dataset.imgFull || '';
+            const full = btn.dataset.imgFull || img;
+            document.getElementById('modalPlacaFotoTitulo').textContent = placa;
+            const imgEl = document.getElementById('modalPlacaFotoImg');
+            const sinEl = document.getElementById('modalPlacaFotoSin');
+            const linkEl = document.getElementById('modalPlacaFotoAbrir');
+            if (img) {
+                imgEl.src = img;
+                imgEl.classList.remove('d-none');
+                sinEl.classList.add('d-none');
+                if (full) {
+                    linkEl.href = full;
+                    linkEl.classList.remove('d-none');
+                } else {
+                    linkEl.classList.add('d-none');
+                }
+            } else {
+                imgEl.classList.add('d-none');
+                sinEl.classList.remove('d-none');
+                linkEl.classList.add('d-none');
+            }
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('modalPlacaFoto')).show();
+        });
+    });
+</script>
+}

@@ -1,0 +1,452 @@
+@model ClienteMembresiaViewModel
+@using ParqueaderoInteligente.Application.Helpers
+@using ParqueaderoInteligente.Domain.Enums
+@{
+    ViewData["Title"] = "Membresía";
+    var m = Model.Membresia;
+    var precioMensual = m?.PrecioPlan ?? 0;
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success small py-2 mb-3"><i class="bi bi-check-circle"></i> @TempData["Success"]</div>
+}
+@if (TempData["Info"] != null)
+{
+    <div class="alert alert-info small py-2 mb-3"><i class="bi bi-info-circle"></i> @TempData["Info"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger small py-2 mb-3"><i class="bi bi-exclamation-triangle"></i> @TempData["Error"]</div>
+}
+
+@if (Model.TieneRenovacionPendienteTaquilla && Model.RenovacionPagoPendiente != null)
+{
+    var pend = Model.RenovacionPagoPendiente;
+    <div class="alert alert-warning small mb-3">
+        <strong><i class="bi bi-hourglass-split"></i> Renovación pendiente de confirmación</strong>
+        <p class="mb-1 mt-2">Acérquese a la <strong>taquilla</strong> del parqueadero con esta referencia:</p>
+        <p class="font-monospace fw-bold mb-1">@pend.Referencia</p>
+        <p class="mb-0">
+            Monto: <strong>$@pend.Monto.ToString("N0")</strong> en efectivo ·
+            @pend.MembresiaRenovacionMeses mes(es).
+            Tras pagar, el administrador confirmará y se extenderá su membresía.
+        </p>
+    </div>
+}
+
+@if (!Model.TieneMembresia)
+{
+    <div class="client-card text-center">
+        <i class="bi bi-card-membership fs-1 text-muted"></i>
+        <h5 class="mt-2 mb-2">Sin membresía activa</h5>
+        <p class="text-muted small mb-0">
+            Con una membresía accede a parqueo preferencial y lavado gratis. Solicítela en recepción o con el administrador.
+        </p>
+    </div>
+
+    @if (Model.PlanesDisponibles.Any())
+    {
+        <div class="client-card">
+            <h6 class="mb-3"><i class="bi bi-tags"></i> Planes disponibles</h6>
+            <div class="d-flex flex-column gap-2">
+                @foreach (var plan in Model.PlanesDisponibles)
+                {
+                    <div class="border border-secondary rounded p-3">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <div>
+                                <div class="fw-semibold">@plan.Nombre</div>
+                                <div class="small text-muted">@plan.Descripcion</div>
+                            </div>
+                            <span class="badge text-bg-primary">$@plan.Precio.ToString("N0")</span>
+                        </div>
+                        <div class="small mt-2 text-muted">
+                            @plan.DuracionMeses mes(es)
+                            @if (plan.LavadoGratisIncluido)
+                            {
+                                <span> · <i class="bi bi-droplet"></i> Lavado gratis</span>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+}
+else
+{
+    var estadoClass = Model.EstaVencida ? "secondary" : Model.PorVencer || Model.VenceHoy ? "warning" : "success";
+
+    <div class="client-hero text-start mb-3">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+            <div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <span class="badge bg-@estadoClass">@Model.EstadoMembresia</span>
+                    <span class="badge text-bg-light text-dark">
+                        @Model.MesesTotales @(Model.MesesTotales == 1 ? "mes" : "meses")
+                    </span>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(Model.DescripcionPlanVigente))
+                {
+                    <p class="mb-0 opacity-75 small">@Model.DescripcionPlanVigente</p>
+                }
+            </div>
+            <i class="bi bi-shield-check fs-2 opacity-75"></i>
+        </div>
+        <div class="mt-3 display-6 fw-bold">@Model.TiempoRestanteTexto</div>
+        @if (!Model.EstaVencida)
+        {
+            <div class="progress mt-2" style="height:8px" role="progressbar"
+                 aria-valuenow="@Model.PorcentajeUsado" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-bar bg-light" style="width:@Model.PorcentajeUsado%"></div>
+            </div>
+            <div class="small opacity-75 mt-1">
+                @Model.PorcentajeUsado% del periodo transcurrido · @Model.DiasRestantes de @Model.DiasTotales días restantes
+            </div>
+        }
+    </div>
+
+    @if (Model.SinPlaca)
+    {
+        <div class="alert alert-warning small" role="alert">
+            <i class="bi bi-car-front-fill"></i>
+            Registre al menos una placa en su perfil para usar la membresía en la entrada.
+            <a asp-area="Cliente" asp-controller="Perfil" asp-action="Index" class="alert-link d-block mt-2 fw-semibold">
+                Ir a registrar placa →
+            </a>
+        </div>
+    }
+
+    @if (Model.PorVencer && !Model.EstaVencida)
+    {
+        <div class="alert alert-warning small py-2 mb-3">
+            <i class="bi bi-clock-history"></i>
+            Su membresía vence pronto. Renueve ahora para no perder los beneficios.
+        </div>
+    }
+
+    <div class="client-card">
+        <h6 class="mb-3"><i class="bi bi-info-circle"></i> Detalle del plan</h6>
+        <dl class="row small mb-0">
+            <dt class="col-5 text-muted">Inicio</dt>
+            <dd class="col-7 mb-2">@AppTime.FormatDateTime(m.Inicio)</dd>
+            <dt class="col-5 text-muted">Vence</dt>
+            <dd class="col-7 mb-2 fw-semibold">@AppTime.FormatDateTime(m.Fin)</dd>
+            <dt class="col-5 text-muted">Vigencia total</dt>
+            <dd class="col-7 mb-2">
+                @Model.MesesPlanInicial mes(es) inicial vigente · $@Model.ValorPlanInicialEstimado.ToString("N0") estimado
+                <div class="mt-1 text-muted">@Model.MesesTotales mes(es) hasta la fecha de vencimiento</div>
+            </dd>
+            <dt class="col-5 text-muted">Meses agregados</dt>
+            <dd class="col-7 mb-2">
+                @if (Model.MesesAgregadosRenovacion > 0)
+                {
+                    <text>+@Model.MesesAgregadosRenovacion mes(es) por renovaciones</text>
+                }
+                else
+                {
+                    <span class="text-muted">Sin renovaciones aplicadas aún</span>
+                }
+            </dd>
+            <dt class="col-5 text-muted">Precio por mes</dt>
+            <dd class="col-7 mb-2">$@Model.ValorMensualPlan.ToString("N0")</dd>
+            <dt class="col-5 text-muted">Pagado en renov.</dt>
+            <dd class="col-7 mb-2">$@Model.TotalPagadoRenovaciones.ToString("N0")</dd>
+            <dt class="col-5 text-muted">Valor vigencia</dt>
+            <dd class="col-7 mb-2">~$@Model.ValorEstimadoVigencia.ToString("N0") (@Model.MesesTotales × $@Model.ValorMensualPlan.ToString("N0"))</dd>
+            <dt class="col-5 text-muted">Límite máximo</dt>
+            <dd class="col-7 mb-2">@MembresiaRenovacionHelper.VigenciaMaximaMeses meses desde el inicio</dd>
+            <dt class="col-5 text-muted">Renovación auto.</dt>
+            <dd class="col-7 mb-2">
+                @if (m.RenovacionAutomatica)
+                {
+                    <span class="badge text-bg-success">Activada</span>
+                }
+                else
+                {
+                    <span class="badge text-bg-secondary">Desactivada</span>
+                }
+            </dd>
+        </dl>
+        <p class="small text-muted mb-0 border-top border-secondary pt-2 mt-2">
+            <i class="bi bi-lightbulb"></i>
+            Para agregar meses: elija cuántos meses (hasta el límite de 1 año), el total es
+            <strong>precio mensual × meses</strong>, y pague con tarjeta, Nequi o efectivo en taquilla.
+        </p>
+    </div>
+
+    <div class="client-card">
+        <h6 class="mb-2"><i class="bi bi-clock-history"></i> Historial de renovaciones</h6>
+        <p class="small text-muted mb-3">
+            Plan inicial contratado: <strong>@Model.NombrePlanInicial</strong>
+            (@Model.MesesPlanInicial @(Model.MesesPlanInicial == 1 ? "mes" : "meses") · $@Model.ValorPlanInicialEstimado.ToString("N0") estimado)
+        </p>
+        <div class="table-responsive">
+            <table class="table table-sm table-borderless small mb-0 align-middle">
+                <thead>
+                    <tr class="text-muted">
+                        <th>Fecha</th>
+                        <th>Plan inicial</th>
+                        <th>Meses</th>
+                        <th>Monto</th>
+                        <th>Pago</th>
+                        <th>Estado</th>
+                        <th>Factura</th>
+                    </tr>
+                </thead>
+                <tbody>
+                <tr class="border-bottom border-secondary">
+                    <td class="text-nowrap">@AppTime.FormatDateTime(m!.Inicio)</td>
+                    <td><strong>@Model.NombrePlanInicial</strong></td>
+                    <td>@Model.MesesPlanInicial</td>
+                    <td>$@Model.ValorPlanInicialEstimado.ToString("N0")</td>
+                    <td>Contratación</td>
+                    <td><span class="badge text-bg-primary">Plan inicial</span></td>
+                    <td class="text-muted">—</td>
+                </tr>
+                @foreach (var mov in Model.HistorialRenovaciones)
+                    {
+                        var estadoBadge = mov.Confirmado ? "success" : mov.Metodo == MetodoPago.Efectivo ? "warning" : "secondary";
+                        var metodoTxt = mov.Metodo switch
+                        {
+                            MetodoPago.Tarjeta => "Tarjeta",
+                            MetodoPago.Nequi => "Nequi",
+                            MetodoPago.Efectivo => "Efectivo",
+                            _ => mov.Metodo.ToString()
+                        };
+                        <tr>
+                            <td class="text-nowrap">@AppTime.FormatDateTime(mov.Fecha)</td>
+                            <td>@mov.PlanInicial</td>
+                            <td>+@mov.Meses</td>
+                            <td>$@mov.Monto.ToString("N0")</td>
+                            <td>@metodoTxt</td>
+                            <td>
+                                <span class="badge text-bg-@estadoBadge">@mov.Estado</span>
+                                @if (!string.IsNullOrEmpty(mov.Referencia))
+                                {
+                                    <div class="font-monospace text-muted" style="font-size:0.7rem">@mov.Referencia</div>
+                                }
+                            </td>
+                            <td>
+                                @if (mov.Confirmado)
+                                {
+                                    <a asp-action="Factura" asp-route-id="@mov.PagoId" target="_blank" rel="noopener"
+                                       class="text-decoration-none">
+                                        <i class="bi bi-file-earmark-pdf"></i> Ver PDF
+                                    </a>
+                                    @if (!string.IsNullOrEmpty(mov.FacturaNumero))
+                                    {
+                                        <div class="font-monospace text-muted" style="font-size:0.7rem">@mov.FacturaNumero</div>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Tras confirmar</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (!Model.HistorialRenovaciones.Any())
+        {
+            <p class="small text-muted mb-0 mt-2">Aún no hay renovaciones registradas.</p>
+        }
+    </div>
+
+    <div class="client-card">
+        <h6 class="mb-3"><i class="bi bi-gift"></i> Beneficios incluidos</h6>
+        <ul class="list-unstyled small mb-0">
+            <li class="mb-2"><i class="bi bi-check2-circle text-success"></i> Parqueo con tarifa de membresía ($0 en salida)</li>
+            @if (m.LavadoGratisIncluido)
+            {
+                <li class="mb-2"><i class="bi bi-check2-circle text-success"></i> Lavado de vehículo gratis</li>
+            }
+            <li class="mb-0"><i class="bi bi-check2-circle text-success"></i> Acceso automático o con código QR en entrada</li>
+        </ul>
+    </div>
+
+    <div class="client-card">
+        <h6 class="mb-2"><i class="bi bi-car-front"></i> Placas registradas</h6>
+        @if (Model.Vehiculos.Any())
+        {
+            <div class="d-flex flex-wrap gap-1 mb-0">
+                @foreach (var v in Model.Vehiculos)
+                {
+                    <span class="badge text-bg-secondary font-monospace">@v.Placa</span>
+                }
+            </div>
+        }
+        else
+        {
+            <p class="text-muted small mb-0">N/A — sin placas registradas</p>
+        }
+    </div>
+
+    @if (!Model.SinPlaca && !Model.EstaVencida)
+    {
+        <div class="client-card text-center">
+            <h6 class="mb-3"><i class="bi bi-qr-code"></i> Código de acceso</h6>
+            <img src="@Url.Action("Qr", new { id = m.Id })" alt="QR membresía" class="img-fluid rounded mb-2" style="max-width:220px" />
+            <p class="small text-muted mb-0">Presente este QR en la entrada del parqueadero</p>
+        </div>
+    }
+
+    <div class="client-card">
+        <h6 class="mb-3"><i class="bi bi-arrow-repeat"></i> Renovar membresía</h6>
+        @if (Model.PuedeRenovar)
+        {
+            <p class="small text-muted mb-2">
+                Agregue de <strong>1</strong> a <strong>@Model.MesesRenovablesMaximos mes(es)</strong> a su plan
+                <strong>@m.Tipo</strong> ($@Model.ValorMensualPlan.ToString("N0")/mes).
+                Cada mes suma a su fecha de vencimiento; el máximo total es <strong>1 año</strong> desde el inicio
+                (hasta el @Model.FinMaximoPermitidoLocal?.ToString("dd/MM/yyyy")).
+            </p>
+            <form asp-action="Renovar" method="post" class="mb-3" id="formRenovarMembresia">
+                @Html.AntiForgeryToken()
+                <label class="form-label small" for="mesesRenovar">Meses adicionales</label>
+                <select name="meses" id="mesesRenovar" class="form-select mb-2" required>
+                    @for (var i = 1; i <= Model.MesesRenovablesMaximos; i++)
+                    {
+                        <option value="@i">@i @(i == 1 ? "mes" : "meses")</option>
+                    }
+                </select>
+                <p class="small mb-3">
+                    Total a pagar: <strong class="fs-5" id="renovarMontoTotal">$@precioMensual.ToString("N0")</strong>
+                    <span class="text-muted" id="renovarMontoDetalle"></span>
+                </p>
+                <p class="small text-muted mb-2" id="renovarVistaPrevia"></p>
+
+                <label class="form-label small">Forma de pago</label>
+                <div class="d-flex flex-column gap-2 mb-3">
+                    <label class="membresia-pago-option border rounded p-3 mb-0 border-primary">
+                        <div class="d-flex align-items-start gap-2">
+                            <input type="radio" name="metodoPago" value="@((int)MetodoPago.Tarjeta)" class="form-check-input mt-1" checked />
+                            <div>
+                                <div class="fw-semibold"><i class="bi bi-credit-card"></i> Tarjeta</div>
+                                <div class="small text-muted">El monto se descontará de la tarjeta registrada en su cuenta.</div>
+                            </div>
+                        </div>
+                    </label>
+                    <label class="membresia-pago-option border rounded p-3 mb-0 border-secondary">
+                        <div class="d-flex align-items-start gap-2">
+                            <input type="radio" name="metodoPago" value="@((int)MetodoPago.Nequi)" class="form-check-input mt-1" />
+                            <div>
+                                <div class="fw-semibold"><i class="bi bi-phone"></i> Nequi</div>
+                                <div class="small text-muted">El monto se descontará de su cuenta Nequi vinculada.</div>
+                            </div>
+                        </div>
+                    </label>
+                    <label class="membresia-pago-option border rounded p-3 mb-0 border-secondary">
+                        <div class="d-flex align-items-start gap-2">
+                            <input type="radio" name="metodoPago" value="@((int)MetodoPago.Efectivo)" class="form-check-input mt-1" />
+                            <div>
+                                <div class="fw-semibold"><i class="bi bi-cash-stack"></i> Efectivo en taquilla</div>
+                                <div class="small text-muted">
+                                    Acérquese a la taquilla, pague en efectivo y espere que el administrador confirme el pago.
+                                </div>
+                            </div>
+                        </div>
+                    </label>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-wallet2"></i> Pagar y renovar
+                </button>
+            </form>
+        }
+        else
+        {
+            <div class="alert alert-secondary small mb-3 py-2">
+                <i class="bi bi-info-circle"></i>
+                Ya alcanzó el límite máximo de <strong>1 año</strong> de vigencia para esta membresía
+                @(Model.FinMaximoPermitidoLocal.HasValue ? $"(hasta el {Model.FinMaximoPermitidoLocal:dd/MM/yyyy})" : "").
+            </div>
+        }
+
+        <div class="border-top border-secondary pt-3">
+            <p class="small text-muted mb-2">Renovación automática (recordatorio en el sistema):</p>
+            @if (m.RenovacionAutomatica)
+            {
+                <form asp-action="RenovacionAutomatica" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="activa" value="false" />
+                    <button type="submit" class="btn btn-outline-secondary btn-sm w-100">Desactivar renovación automática</button>
+                </form>
+            }
+            else
+            {
+                <form asp-action="RenovacionAutomatica" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="activa" value="true" />
+                    <button type="submit" class="btn btn-outline-success btn-sm w-100">Activar renovación automática</button>
+                </form>
+            }
+        </div>
+    </div>
+}
+
+@section Scripts {
+@if (Model.PuedeRenovar && Model.FinLocal.HasValue)
+{
+<script>
+    (function () {
+        const finActual = '@Model.FinLocal.Value.ToString("yyyy-MM-dd")';
+        const precioMensual = @precioMensual.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        const select = document.getElementById('mesesRenovar');
+        const preview = document.getElementById('renovarVistaPrevia');
+        const montoTotal = document.getElementById('renovarMontoTotal');
+        const montoDetalle = document.getElementById('renovarMontoDetalle');
+        const form = document.getElementById('formRenovarMembresia');
+        if (!select || !preview) return;
+
+        function addMonths(dateStr, months) {
+            const d = new Date(dateStr + 'T12:00:00');
+            d.setMonth(d.getMonth() + months);
+            return d;
+        }
+
+        function formatDate(d) {
+            return d.toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        }
+
+        function metodoSeleccionado() {
+            const r = form?.querySelector('input[name="metodoPago"]:checked');
+            return r ? r.closest('label')?.querySelector('.fw-semibold')?.textContent?.trim() : '';
+        }
+
+        function updatePreview() {
+            const meses = parseInt(select.value, 10) || 1;
+            const total = precioMensual * meses;
+            if (montoTotal) montoTotal.textContent = '$' + total.toLocaleString('es-CO');
+            if (montoDetalle) montoDetalle.textContent = ' (' + meses + ' × $' + precioMensual.toLocaleString('es-CO') + ')';
+            const base = new Date(finActual + 'T12:00:00') > new Date() ? finActual : new Date().toISOString().slice(0, 10);
+            const nuevaFin = addMonths(base, meses);
+            preview.textContent = 'Nueva fecha de vencimiento estimada: ' + formatDate(nuevaFin);
+        }
+
+        select.addEventListener('change', updatePreview);
+        document.querySelectorAll('input[name="metodoPago"]').forEach(r => {
+            r.addEventListener('change', () => {
+                document.querySelectorAll('.membresia-pago-option').forEach(l => {
+                    const checked = l.querySelector('input')?.checked;
+                    l.classList.toggle('border-primary', checked);
+                    l.classList.toggle('border-secondary', !checked);
+                });
+            });
+        });
+        updatePreview();
+
+        form?.addEventListener('submit', function (e) {
+            const meses = select.value;
+            const metodo = metodoSeleccionado() || 'pago seleccionado';
+            if (!confirm('¿Confirmar ' + metodo + ' por ' + meses + ' mes(es)?')) e.preventDefault();
+        });
+    })();
+</script>
+<style>
+    .membresia-pago-option { cursor: pointer; }
+</style>
+}
+}

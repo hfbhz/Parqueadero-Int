@@ -1,0 +1,121 @@
+@model LprDashboardDto
+@{ ViewData["Title"] = "Dashboard LPR"; }
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1"><i class="bi bi-radar"></i> Dashboard LPR</h2>
+        <p class="text-muted mb-0">Reconocimiento de placas en tiempo real</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-primary" asp-controller="LprScan" asp-action="Index"><i class="bi bi-camera-video"></i> Escanear</a>
+        <a class="btn btn-outline-secondary" asp-controller="LprCameras" asp-action="Index"><i class="bi bi-webcam"></i> Cámaras</a>
+        <a class="btn btn-outline-secondary" asp-controller="LprHistory" asp-action="Index"><i class="bi bi-clock-history"></i> Historial</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card bg-dark border-secondary">
+            <div class="card-body">
+                <div class="text-muted small">Detecciones hoy</div>
+                <div class="fs-3 fw-bold">@Model.DeteccionesHoy</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-dark border-secondary">
+            <div class="card-body">
+                <div class="text-muted small">Entradas</div>
+                <div class="fs-3 fw-bold text-success">@Model.EntradasHoy</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-dark border-secondary">
+            <div class="card-body">
+                <div class="text-muted small">Salidas</div>
+                <div class="fs-3 fw-bold text-info">@Model.SalidasHoy</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="alert @(Model.MotorDisponible ? "alert-success" : "alert-warning")">
+    <i class="bi bi-cpu"></i> @Model.MotorEstado
+</div>
+
+@if (Model.CamaraActiva != null)
+{
+    <div class="card bg-dark border-secondary mb-4">
+        <div class="card-body">
+            <h5 class="card-title">Cámara activa: @Model.CamaraActiva.Nombre</h5>
+            <p class="mb-0 text-muted">@Model.CamaraActiva.Ubicacion · @Model.CamaraActiva.Tipo · @Model.CamaraActiva.Estado</p>
+        </div>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card bg-dark border-secondary">
+            <div class="card-header">Últimas detecciones</div>
+            <div class="table-responsive">
+                <table class="table table-dark table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Placa</th>
+                            <th>Tipo</th>
+                            <th>Fecha</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @if (!Model.UltimasDetecciones.Any())
+                    {
+                        <tr>
+                            <td colspan="3" class="text-muted text-center py-4">
+                                Sin detecciones aún. Use <a asp-controller="LprScan" asp-action="Index">Escanear</a> para registrar entradas y salidas.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var d in Model.UltimasDetecciones)
+                        {
+                            <tr>
+                                <td class="font-monospace fw-bold">@d.PlacaDetectada</td>
+                                <td>@d.TipoOperacion</td>
+                                <td class="small">@d.Fecha.ToLocalTime().ToString("g")</td>
+                            </tr>
+                        }
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card bg-dark border-secondary">
+            <div class="card-header">Logs del sistema</div>
+            <ul class="list-group list-group-flush">
+                @if (!Model.UltimosLogs.Any())
+                {
+                    <li class="list-group-item bg-dark border-secondary text-muted small">Sin eventos del sistema.</li>
+                }
+                else
+                {
+                    @foreach (var log in Model.UltimosLogs)
+                    {
+                        <li class="list-group-item bg-dark border-secondary small">
+                            <span class="badge bg-secondary me-1">@log.Nivel</span>
+                            @log.Mensaje
+                            <span class="text-muted d-block">@log.Fecha.ToLocalTime().ToString("T")</span>
+                        </li>
+                    }
+                }
+            </ul>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/lpr-dashboard.js"></script>
+}

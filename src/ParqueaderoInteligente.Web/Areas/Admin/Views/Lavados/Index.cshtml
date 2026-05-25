@@ -1,0 +1,8 @@
+@model IEnumerable<LavadoDto>
+@{ ViewData["Title"] = "Lavados"; }
+<h2>Cola de lavado</h2>
+<table class="table table-dark table-modern"><thead><tr><th>#</th><th>Placa</th><th>Servicio</th><th>Estado</th><th>Precio</th><th>Acciones</th></tr></thead>
+<tbody>@foreach(var l in Model){<tr><td>@l.ColaPosicion</td><td>@l.Placa</td><td>@l.Servicio</td><td>@l.Estado</td><td>@(l.Precio <= 0 ? "Gratis" : "$" + l.Precio.ToString("N0"))</td><td>
+@if(l.Estado==EstadoLavado.Pendiente){<form asp-action="CambiarEstado" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@l.Id"/><input type="hidden" name="estado" value="@((int)EstadoLavado.EnProceso)"/><button class="btn btn-sm btn-primary">Iniciar</button></form>}
+@if(l.Estado==EstadoLavado.EnProceso){<form asp-action="CambiarEstado" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@l.Id"/><input type="hidden" name="estado" value="@((int)EstadoLavado.Finalizado)"/><button class="btn btn-sm btn-success">Finalizar</button></form>}
+</td></tr>}</tbody></table>

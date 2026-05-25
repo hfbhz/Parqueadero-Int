@@ -1,0 +1,59 @@
+@model UsuarioFormViewModel
+@{ ViewData["Title"] = "Usuario"; var esNuevo = string.IsNullOrEmpty(Model.Id); }
+<h2>@(esNuevo ? "Nuevo usuario" : "Editar usuario")</h2>
+<div class="alert alert-warning small mb-3" role="alert">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <strong>Todos los campos marcados son obligatorios.</strong>
+    @if (esNuevo)
+    {
+        <span> Al crear un usuario debe asignar al menos un rol y una contraseña.</span>
+    }
+</div>
+<form asp-action="@(esNuevo ? "Create" : "Edit")" method="post" novalidate>@Html.AntiForgeryToken()
+<input type="hidden" asp-for="Id"/>
+<div asp-validation-summary="All" class="alert alert-danger small"></div>
+<div class="row g-3">
+<div class="col-md-6">
+    <label asp-for="Nombre" class="form-label"></label>
+    <input asp-for="Nombre" class="form-control" required/>
+    <span asp-validation-for="Nombre" class="text-danger small"></span>
+</div>
+<div class="col-md-6">
+    <label asp-for="Documento" class="form-label"></label>
+    <input asp-for="Documento" class="form-control input-solo-numeros" inputmode="numeric" pattern="[0-9]*" maxlength="20" autocomplete="off" required/>
+    <span asp-validation-for="Documento" class="text-danger small"></span>
+</div>
+<div class="col-md-6">
+    <label asp-for="Email" class="form-label"></label>
+    <input asp-for="Email" class="form-control" type="email" required/>
+    <span asp-validation-for="Email" class="text-danger small"></span>
+</div>
+<div class="col-md-6">
+    <label asp-for="Telefono" class="form-label"></label>
+    <input asp-for="Telefono" class="form-control input-solo-numeros" inputmode="numeric" pattern="[0-9]*" maxlength="15" autocomplete="tel" required/>
+    <span asp-validation-for="Telefono" class="text-danger small"></span>
+</div>
+@if (esNuevo)
+{
+<div class="col-md-6">
+    <label asp-for="Password" class="form-label"></label>
+    <input asp-for="Password" class="form-control" type="password" required minlength="6"/>
+    <span asp-validation-for="Password" class="text-danger small"></span>
+</div>
+}
+<div class="col-12">
+    <label class="form-label">Roles <span class="text-danger">*</span></label>
+    <div>
+        @foreach (var role in AppRoles.All)
+        {
+            <label class="me-3"><input type="checkbox" name="Roles" value="@role" @(Model.Roles.Contains(role) ? "checked" : "")/> @role</label>
+        }
+    </div>
+</div>
+</div>
+<button type="submit" class="btn btn-primary mt-3">Guardar</button>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

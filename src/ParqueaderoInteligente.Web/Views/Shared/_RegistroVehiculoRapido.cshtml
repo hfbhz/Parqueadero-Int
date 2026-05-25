@@ -1,0 +1,106 @@
+@model VehiculoRapidoFormViewModel
+@using static ParqueaderoInteligente.Application.Helpers.VehiculoCatalogo
+@{
+    var titulo = ViewData["RegistroVehiculoTitulo"] as string ?? "Registrar placa";
+    var textoBoton = ViewData["RegistroVehiculoBoton"] as string ?? "Guardar placa";
+}
+
+<h6 class="mb-3">@titulo</h6>
+<div class="alert alert-info small py-2 mb-3" role="note">
+    <i class="bi bi-info-circle"></i>
+    Toda la información suministrada debe coincidir con los datos de la <strong>licencia de tránsito</strong> del vehículo.
+</div>
+<div asp-validation-summary="All" class="alert alert-danger small py-2"></div>
+<div class="row g-2" data-vehiculo-registro-fields>
+    <div class="col-12">
+        <label asp-for="Placa" class="form-label"></label>
+        <input asp-for="Placa" class="form-control font-monospace text-uppercase input-placa-carro"
+               maxlength="6" minlength="6" pattern="[A-Za-z]{3}[0-9]{3}" placeholder="ABC123"
+               inputmode="text" autocomplete="off" required
+               title="3 letras y 3 números, por ejemplo ABC123" />
+        <div class="form-text">3 letras + 3 números (ej. ABC123)</div>
+        <span asp-validation-for="Placa" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Tipo" class="form-label"></label>
+        <select asp-for="Tipo" asp-items="Html.GetEnumSelectList<TipoVehiculo>()" class="form-select"></select>
+    </div>
+    <div class="col-12">
+        <label asp-for="Marca" class="form-label"></label>
+        <select asp-for="Marca" class="form-select" data-vehiculo-marca data-marca-otra="@MarcaOtra" required>
+            <option value="">— Seleccione marca —</option>
+            @foreach (var marca in Marcas)
+            {
+                <option value="@marca">@marca</option>
+            }
+        </select>
+        <span asp-validation-for="Marca" class="text-danger small"></span>
+    </div>
+    <div class="col-12 d-none" data-vehiculo-marca-otra-wrap>
+        <label asp-for="MarcaPersonalizada" class="form-label"></label>
+        <input asp-for="MarcaPersonalizada" class="form-control" maxlength="50"
+               data-vehiculo-marca-otra-input placeholder="Ej. Peugeot" autocomplete="off" />
+        <span asp-validation-for="MarcaPersonalizada" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6" data-vehiculo-modelo-select-wrap>
+        <label asp-for="Modelo" class="form-label"></label>
+        <select asp-for="Modelo" class="form-select" data-vehiculo-modelo
+                data-modelo-otro="@ModeloOtro" data-selected-modelo="@Model.Modelo">
+            <option value="">Sin especificar (opcional)</option>
+        </select>
+        <span asp-validation-for="Modelo" class="text-danger small"></span>
+    </div>
+    <div class="col-12 d-none" data-vehiculo-modelo-personalizado-wrap>
+        <label asp-for="ModeloPersonalizado" class="form-label" data-vehiculo-modelo-personalizado-label></label>
+        <input asp-for="ModeloPersonalizado" class="form-control" maxlength="50"
+               data-vehiculo-modelo-personalizado-input autocomplete="off" />
+        <span asp-validation-for="ModeloPersonalizado" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6" data-vehiculo-color-select-wrap>
+        <label asp-for="Color" class="form-label"></label>
+        <select asp-for="Color" class="form-select" data-vehiculo-color data-color-otro="@ColorOtro" required>
+            <option value="">— Seleccione color —</option>
+            @foreach (var color in Colores)
+            {
+                <option value="@color">@color</option>
+            }
+        </select>
+        <span asp-validation-for="Color" class="text-danger small"></span>
+    </div>
+    <div class="col-12 d-none" data-vehiculo-color-otro-wrap>
+        <label asp-for="ColorPersonalizado" class="form-label"></label>
+        <input asp-for="ColorPersonalizado" class="form-control" maxlength="30"
+               data-vehiculo-color-personalizado-input placeholder="Ej. Turquesa" autocomplete="off" />
+        <span asp-validation-for="ColorPersonalizado" class="text-danger small"></span>
+    </div>
+    <div class="col-12">
+        <label class="form-label">
+            <i class="bi bi-card-image"></i> Foto de licencia de tránsito <span class="text-muted">(opcional)</span>
+        </label>
+        @{
+            var fotoActual = ViewData["RegistroVehiculoFotoActual"] as string;
+        }
+        @if (!string.IsNullOrEmpty(fotoActual))
+        {
+            <div class="mb-2">
+                <span class="small text-muted d-block mb-1">Foto actual</span>
+                <a href="@fotoActual" target="_blank" rel="noopener">
+                    <img src="@fotoActual" alt="Licencia actual" class="rounded" style="max-height:120px;object-fit:contain" />
+                </a>
+            </div>
+        }
+        <input type="file" name="foto" class="form-control" accept="image/jpeg,image/png,image/webp"
+               data-vehiculo-foto-input />
+        <div class="form-text">@(string.IsNullOrEmpty(fotoActual) ? "Fotografía legible de la licencia de tránsito." : "Suba un archivo solo si desea reemplazar la foto actual.") JPG, PNG o WEBP, máx. 5 MB.</div>
+        <span class="text-danger small field-validation-valid" data-valmsg-for="foto" data-valmsg-replace="true"></span>
+        <img data-vehiculo-foto-preview class="img-fluid rounded mt-2 d-none" alt="Vista previa licencia de tránsito" style="max-height:160px" />
+    </div>
+    @if (ViewData["RegistroVehiculoMostrarBoton"] as bool? ?? true)
+    {
+        <div class="col-12">
+            <button type="submit" class="btn btn-success w-100">
+                <i class="bi bi-plus-lg"></i> @textoBoton
+            </button>
+        </div>
+    }
+</div>

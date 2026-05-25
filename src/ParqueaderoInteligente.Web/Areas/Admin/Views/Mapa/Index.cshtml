@@ -1,0 +1,203 @@
+@{
+    ViewData["Title"] = "Mapa del parqueadero";
+    var espacios = (IReadOnlyList<EspacioDto>)ViewBag.Espacios;
+    var elementos = (IReadOnlyList<ElementoMapaDto>)ViewBag.Elementos;
+    var nLibre = espacios.Count(e => e.Estado == EstadoEspacio.Libre);
+    var nOcupado = espacios.Count(e => e.Estado == EstadoEspacio.Ocupado);
+    var nReservado = espacios.Count(e => e.Estado == EstadoEspacio.Reservado);
+    var nLavadoEsp = espacios.Count(e => e.Estado == EstadoEspacio.Lavado);
+    var nMant = espacios.Count(e => e.Estado == EstadoEspacio.Mantenimiento);
+    var nVia = elementos.Count(e => e.Tipo == TipoElementoMapa.Via);
+    var nViaH = elementos.Count(e => e.Tipo == TipoElementoMapa.Via && e.Ancho >= e.Alto);
+    var nViaV = elementos.Count(e => e.Tipo == TipoElementoMapa.Via && e.Alto > e.Ancho);
+    var nColumna = elementos.Count(e => e.Tipo == TipoElementoMapa.Columna || e.Tipo == TipoElementoMapa.ColumnaRedonda);
+    var nAscensor = elementos.Count(e => e.Tipo == TipoElementoMapa.AscensorEscalera);
+    var nZonaLavado = elementos.Count(e => e.Tipo == TipoElementoMapa.ZonaLavado);
+    var nEntrada = elementos.Count(e => e.Tipo == TipoElementoMapa.Entrada);
+    var nSalida = elementos.Count(e => e.Tipo == TipoElementoMapa.Salida);
+}
+<link rel="stylesheet" href="~/css/parking-map.css?v=12" />
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="mb-0"><i class="bi bi-map"></i> Mapa del parqueadero</h2>
+    <div class="map-legend d-flex gap-2 flex-wrap">
+        <span class="badge estado-libre">Libre</span>
+        <span class="badge estado-ocupado">Ocupado</span>
+        <span class="badge estado-reservado">Reservado</span>
+        <span class="badge estado-lavado">Lavado</span>
+        <span class="badge estado-mantenimiento">Mantenimiento</span>
+    </div>
+</div>
+
+<div class="map-stats-panel mb-3">
+    <div class="map-stats-group">
+        <div class="map-stats-title">Cupos de parqueo</div>
+        <div class="map-stats-grid">
+            <div class="map-stat-item map-stat-total"><span class="map-stat-num" data-count="espacio-total">@espacios.Count</span><span class="map-stat-label">Total</span></div>
+            <div class="map-stat-item estado-libre"><span class="map-stat-num" data-count="espacio-libre">@nLibre</span><span class="map-stat-label">Libres</span></div>
+            <div class="map-stat-item estado-ocupado"><span class="map-stat-num" data-count="espacio-ocupado">@nOcupado</span><span class="map-stat-label">Ocupados</span></div>
+            <div class="map-stat-item estado-reservado"><span class="map-stat-num" data-count="espacio-reservado">@nReservado</span><span class="map-stat-label">Reservados</span></div>
+            <div class="map-stat-item estado-lavado"><span class="map-stat-num" data-count="espacio-lavado">@nLavadoEsp</span><span class="map-stat-label">Lavado</span></div>
+            <div class="map-stat-item estado-mantenimiento"><span class="map-stat-num" data-count="espacio-mant">@nMant</span><span class="map-stat-label">Mantenim.</span></div>
+        </div>
+    </div>
+    <div class="map-stats-group">
+        <div class="map-stats-title">Elementos del mapa</div>
+        <div class="map-stats-grid">
+            <div class="map-stat-item map-stat-via"><span class="map-stat-num" data-count="elem-via">@nVia</span><span class="map-stat-label">Vías</span></div>
+            <div class="map-stat-item map-stat-via"><span class="map-stat-num" data-count="elem-via-h">@nViaH</span><span class="map-stat-label">Vía horiz.</span></div>
+            <div class="map-stat-item map-stat-via"><span class="map-stat-num" data-count="elem-via-v">@nViaV</span><span class="map-stat-label">Vía vert.</span></div>
+            <div class="map-stat-item map-stat-columna"><span class="map-stat-num" data-count="elem-columna">@nColumna</span><span class="map-stat-label">Columnas</span></div>
+            <div class="map-stat-item map-stat-ascensor"><span class="map-stat-num" data-count="elem-ascensor">@nAscensor</span><span class="map-stat-label">Ascensor</span></div>
+            <div class="map-stat-item map-stat-lavado"><span class="map-stat-num" data-count="elem-lavado">@nZonaLavado</span><span class="map-stat-label">Z. lavado</span></div>
+            <div class="map-stat-item map-stat-entrada"><span class="map-stat-num" data-count="elem-entrada">@nEntrada</span><span class="map-stat-label">Entradas</span></div>
+            <div class="map-stat-item map-stat-salida"><span class="map-stat-num" data-count="elem-salida">@nSalida</span><span class="map-stat-label">Salidas</span></div>
+            <div class="map-stat-item"><span class="map-stat-num" data-count="elem-total">@elementos.Count</span><span class="map-stat-label">Total zonas</span></div>
+        </div>
+    </div>
+</div>
+
+<div class="mapa-toolbar mb-3">
+    <div class="d-flex flex-wrap align-items-center gap-2 justify-content-between">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <button type="button" id="btnModoEdicion" class="btn btn-sm btn-outline-primary btn-tool">
+                <i class="bi bi-pencil-square"></i> <span id="modoEdicionLabel">Modo diseño OFF</span>
+            </button>
+            <span class="text-muted small">Arrastre en el fondo para seleccionar varios · mover grupo · agregar cupo · rotar · redimensionar</span>
+        </div>
+        <div id="mapaToolsZona" class="d-flex flex-wrap gap-1 d-none">
+            <button type="button" id="btnAgregarCupo" class="btn btn-sm btn-success" title="Nuevo cupo (número automático E01, E02…)">
+                <i class="bi bi-plus-square"></i> Agregar cupo
+            </button>
+            <button type="button" id="btnRenumerarCupos" class="btn btn-sm btn-outline-warning" title="Ordenar todos como E01, E02, E03…">
+                <i class="bi bi-sort-numeric-down"></i> Renumerar
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-add-zona="5" title="Entrada"><i class="bi bi-box-arrow-in-right"></i> Entrada</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-add-zona="6" title="Salida"><i class="bi bi-box-arrow-right"></i> Salida</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-add-zona="1" data-via-orient="h" title="Vía horizontal"><i class="bi bi-arrows-expand"></i> Vía horizontal</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-add-zona="1" data-via-orient="v" title="Vía vertical"><i class="bi bi-arrows-expand via-icon-v"></i> Vía vertical</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-add-zona="2" title="Columna cuadrada"><i class="bi bi-square-fill"></i> Col. cuadrada</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-add-zona="7" title="Columna redonda"><i class="bi bi-circle-fill"></i> Col. redonda</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-add-zona="3" title="Ascensor"><i class="bi bi-building"></i> Ascensor</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-add-zona="4" title="Lavado"><i class="bi bi-droplet-half"></i> Lavado</button>
+        </div>
+    </div>
+</div>
+
+<div class="parking-map-wrap">
+    <div id="parkingMap" class="parking-map"></div>
+</div>
+
+<div class="modal fade" id="espacioModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content bg-dark text-white">
+            <div class="modal-header">
+                <h5 class="modal-title"><span id="espacioModalTitle">Espacio</span> <span id="modalNumero"></span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="modalVehiculoVacio" class="map-modal-empty text-muted small mb-3 d-none">Cupo disponible — sin vehículo registrado.</div>
+                <div id="modalVehiculoWrap" class="map-modal-vehiculo d-none mb-3">
+                    <div class="map-modal-vehiculo-title">Información del vehículo</div>
+                    <div class="map-modal-vehiculo-grid">
+                        <div class="map-modal-placa-foto">
+                            <a id="modalPlacaImgLink" href="#" target="_blank" rel="noopener" class="d-none">
+                                <img id="modalPlacaImg" alt="Foto de placa" />
+                            </a>
+                            <div id="modalPlacaSinFoto" class="map-modal-sin-foto"><i class="bi bi-camera"></i> Sin foto de placa</div>
+                        </div>
+                        <div class="map-modal-vehiculo-datos">
+                            <div class="map-info-row"><span class="map-info-label">Placa</span><span id="modalVPlaca" class="map-info-value font-monospace fw-bold"></span></div>
+                            <div class="map-info-row"><span class="map-info-label">Vehículo</span><span id="modalVVehiculo" class="map-info-value"></span></div>
+                            <div class="map-info-row"><span class="map-info-label">Color</span><span id="modalVColor" class="map-info-value"></span></div>
+                            <div class="map-info-row"><span class="map-info-label">Cliente</span><span id="modalVCliente" class="map-info-value"></span></div>
+                            <div class="map-info-row"><span class="map-info-label">Tipo</span><span id="modalVTipoCliente" class="map-info-value"></span></div>
+                            <div id="modalVMembresiaRow" class="map-info-row d-none"><span class="map-info-label">Membresía</span><span id="modalVMembresia" class="map-info-value"></span></div>
+                            <div class="map-info-row"><span class="map-info-label">Entrada</span><span id="modalVEntrada" class="map-info-value"></span></div>
+                            <div class="map-info-row"><span class="map-info-label">Tiempo</span><span id="modalVTiempo" class="map-info-value"></span></div>
+                            <div id="modalVMontoRow" class="map-info-row d-none map-info-row-clickable">
+                                <span class="map-info-label">Monto est.</span>
+                                <button type="button" id="modalVMontoBtn" class="btn btn-link btn-sm map-monto-btn p-0" title="Ver desglose de factura">—</button>
+                            </div>
+                            <div id="modalFacturaDesglose" class="map-factura-desglose d-none">
+                                <div class="map-factura-header">
+                                    <i class="bi bi-receipt"></i> Desglose estimado
+                                    <button type="button" id="btnCerrarFacturaDesglose" class="btn-close btn-close-white btn-sm ms-auto" aria-label="Cerrar"></button>
+                                </div>
+                                <table class="table table-sm table-dark map-factura-table mb-0">
+                                    <thead><tr><th>Concepto</th><th>Detalle</th><th class="text-end">Monto</th></tr></thead>
+                                    <tbody id="modalFacturaDesgloseBody"></tbody>
+                                    <tfoot>
+                                        <tr class="map-factura-total">
+                                            <td colspan="2" class="text-end fw-bold">Total estimado</td>
+                                            <td id="modalFacturaTotal" class="text-end fw-bold">—</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                                <p id="modalFacturaNota" class="map-factura-nota small text-muted mb-0 d-none"></p>
+                            </div>
+                            <div id="modalVReservaRow" class="map-info-row d-none"><span class="map-info-label">Reserva hasta</span><span id="modalVReserva" class="map-info-value"></span></div>
+                            <div id="modalVLavadoRow" class="map-info-row d-none"><span class="map-info-label">Lavado</span><span id="modalVLavado" class="map-info-value"></span></div>
+                            <div id="modalVMensaje" class="map-modal-msg small text-muted mt-1 d-none"></div>
+                        </div>
+                    </div>
+                    <div id="modalSalidaWrap" class="map-modal-acciones mt-3 d-none">
+                        <a id="btnModalRegistrarSalida" class="btn btn-success w-100" href="#">
+                            <i class="bi bi-box-arrow-right"></i> Registrar salida
+                        </a>
+                    </div>
+                </div>
+                <div id="modalTrasladoWrap" class="map-modal-traslado d-none mb-3">
+                    <label class="form-label" for="modalTrasladoDestino">Cambiar de cupo</label>
+                    <p class="small text-muted mb-2">Mueva el vehículo de este estacionamiento a otro cupo libre (por ejemplo, de E11 a otro).</p>
+                    <div class="d-flex gap-2 flex-wrap align-items-stretch">
+                        <select id="modalTrasladoDestino" class="form-select flex-grow-1">
+                            <option value="">Seleccione cupo libre…</option>
+                        </select>
+                        <button type="button" id="btnTrasladarCupo" class="btn btn-warning text-dark">
+                            <i class="bi bi-arrow-left-right"></i> Trasladar
+                        </button>
+                    </div>
+                </div>
+                <hr class="border-secondary my-3" id="modalCupoEdicionSep" />
+                <div id="modalCupoEdicionWrap">
+                <div id="modalNumeroWrap">
+                    <label class="form-label" for="modalNumeroInput">Número del cupo</label>
+                    <input type="text" id="modalNumeroInput" class="form-control mb-3" maxlength="10" placeholder="E01" />
+                </div>
+                <div id="modalEstadoWrap">
+                    <label class="form-label">Estado del cupo</label>
+                    <select id="modalEstado" class="form-select mb-3">
+                        @foreach (EstadoEspacio est in Enum.GetValues<EstadoEspacio>())
+                        { <option value="@((int)est)">@est</option> }
+                    </select>
+                </div>
+                <div id="modalRotacionWrap">
+                    <label class="form-label">Rotación del cupo</label>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <input type="range" id="modalRotacion" min="0" max="359" step="1" value="0" class="form-range flex-grow-1" />
+                        <span id="modalRotacionVal" class="text-muted small" style="min-width:3rem">0°</span>
+                        <button type="button" id="btnRotar90" class="btn btn-sm btn-outline-secondary">+90°</button>
+                    </div>
+                </div>
+                </div>
+            </div>
+            <div class="modal-footer flex-wrap gap-2">
+                <button type="button" class="btn btn-danger d-none" id="btnEliminarCupo">Eliminar cupo</button>
+                <button type="button" class="btn btn-danger d-none" id="btnEliminarElemento">Eliminar zona</button>
+                <button type="button" class="btn btn-primary" id="btnGuardarEstado">Guardar cupo</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script src="~/js/parking-map.js?v=23"></script>
+<script>
+    initParkingMap(
+        @Html.Raw(System.Text.Json.JsonSerializer.Serialize(espacios)),
+        @Html.Raw(System.Text.Json.JsonSerializer.Serialize(elementos)),
+        @(ViewBag.EspacioIdFocus != null ? ViewBag.EspacioIdFocus.ToString() : "null")
+    );
+</script>
+}

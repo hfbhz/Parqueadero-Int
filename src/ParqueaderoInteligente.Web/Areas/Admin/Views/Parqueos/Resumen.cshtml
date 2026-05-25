@@ -1,0 +1,116 @@
+@model ParqueaderoInteligente.Application.DTOs.ParqueoSalidaDetalleDto
+@{
+    ViewData["Title"] = "Resumen del parqueo";
+    var d = Model;
+    var img = d.ImagenRecorteUrl ?? d.ImagenPlacaUrl;
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="mb-0"><i class="bi bi-clock-history"></i> Resumen del parqueo</h2>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left"></i> Volver a parqueos
+    </a>
+</div>
+
+<div class="alert parqueo-alerta-activo small mb-3">
+    <strong>Sin factura.</strong> Este parqueo ya cerró sin documento de cobro. A continuación se muestra el desglose del tiempo estacionado y el motivo del cargo $0.
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card bg-dark border-secondary h-100">
+            <div class="card-header border-secondary py-2 d-flex justify-content-between align-items-center">
+                <strong>Información del parqueo</strong>
+                <span class="badge bg-secondary">Cerrado</span>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-sm-5 text-center">
+                        @if (!string.IsNullOrEmpty(img))
+                        {
+                            <a href="@(d.ImagenPlacaUrl ?? img)" target="_blank" rel="noopener">
+                                <img src="@img" alt="Placa @d.Placa" class="salida-placa-img rounded" />
+                            </a>
+                            <div class="small text-muted mt-1">Clic para imagen completa</div>
+                        }
+                        else
+                        {
+                            <div class="salida-sin-foto text-muted"><i class="bi bi-camera"></i><br />Sin foto de placa</div>
+                        }
+                    </div>
+                    <div class="col-sm-7">
+                        <dl class="row salida-dl mb-0">
+                            <dt class="col-5">Cupo</dt>
+                            <dd class="col-7 fw-bold">@d.Espacio</dd>
+                            <dt class="col-5">Placa</dt>
+                            <dd class="col-7 font-monospace fw-bold text-warning">@d.Placa</dd>
+                            <dt class="col-5">Vehículo</dt>
+                            <dd class="col-7">@d.TipoVehiculo · @d.Marca @d.Modelo</dd>
+                            <dt class="col-5">Color</dt>
+                            <dd class="col-7">@d.Color</dd>
+                            <dt class="col-5">Cliente</dt>
+                            <dd class="col-7">@d.ClienteNombre</dd>
+                            <dt class="col-5">Tipo</dt>
+                            <dd class="col-7">@d.TipoCliente</dd>
+                            @if (d.MembresiaActiva && !string.IsNullOrEmpty(d.TipoMembresia))
+                            {
+                                <dt class="col-5">Membresía</dt>
+                                <dd class="col-7">@d.TipoMembresia@(d.MembresiaVencimiento != null ? $" · vence {d.MembresiaVencimiento}" : "")</dd>
+                            }
+                            <dt class="col-5">Entrada</dt>
+                            <dd class="col-7">@d.EntradaTexto</dd>
+                            @if (!string.IsNullOrEmpty(d.SalidaTexto))
+                            {
+                                <dt class="col-5">Salida</dt>
+                                <dd class="col-7">@d.SalidaTexto</dd>
+                            }
+                            <dt class="col-5">Tiempo</dt>
+                            <dd class="col-7">@d.TiempoEstadia (@d.MinutosEstadia min)</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card bg-dark border-secondary">
+            <div class="card-header border-secondary py-2">
+                <strong><i class="bi bi-receipt"></i> Desglose por tiempo estacionado</strong>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-dark table-sm mb-0 salida-factura-table">
+                    <thead>
+                        <tr><th>Concepto</th><th>Detalle</th><th class="text-end">Monto</th></tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var ln in d.Desglose.Lineas)
+                    {
+                        <tr>
+                            <td>@ln.Concepto</td>
+                            <td class="small text-muted">@ln.Detalle</td>
+                            <td class="text-end">@(ln.Monto > 0 ? $"${ln.Monto:N0}" : "—")</td>
+                        </tr>
+                    }
+                    </tbody>
+                    <tfoot>
+                        <tr class="salida-factura-total">
+                            <td colspan="2" class="text-end fw-bold">Total registrado</td>
+                            <td class="text-end fw-bold fs-5">$@d.Monto.ToString("N0")</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            @if (!string.IsNullOrEmpty(d.Desglose.Nota))
+            {
+                <div class="card-footer border-secondary small text-muted">@d.Desglose.Nota</div>
+            }
+        </div>
+    </div>
+</div>
+
+<style>
+    .salida-placa-img { max-width: 100%; max-height: 200px; object-fit: contain; }
+    .salida-sin-foto { padding: 2rem 1rem; background: rgba(0,0,0,.2); border-radius: .5rem; }
+    .salida-dl dt { color: #94a3b8; font-weight: 600; }
+    .salida-factura-table th { font-size: .7rem; text-transform: uppercase; color: #94a3b8; }
+    .salida-factura-total td { border-top: 1px solid rgba(129,140,248,.4); color: #fde68a; }
+</style>

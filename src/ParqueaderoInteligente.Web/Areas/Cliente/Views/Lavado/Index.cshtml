@@ -1,0 +1,105 @@
+@model LavadoFormViewModel
+@using ParqueaderoInteligente.Application.Helpers
+@{
+    ViewData["Title"] = "Lavado";
+    var vehiculos = (IReadOnlyList<VehiculoDto>)ViewBag.Vehiculos;
+    var servicios = (IReadOnlyList<ParqueaderoInteligente.Domain.Entities.ServicioLavado>)ViewBag.Servicios;
+    var lavados = (IReadOnlyList<LavadoDto>)ViewBag.Lavados;
+    var lavadoGratis = ViewBag.LavadoGratis as bool? == true;
+    var primerServicioId = servicios.FirstOrDefault()?.Id ?? 0;
+}
+<div class="client-card">
+    <h5><i class="bi bi-droplet"></i> Solicitar lavado</h5>
+    @if (lavadoGratis)
+    {
+        <div class="alert alert-success small mb-3">
+            <i class="bi bi-card-membership"></i> Su membresía activa incluye <strong>lavado de vehículo gratis</strong> (cualquiera de los servicios).
+        </div>
+    }
+
+    @if (!vehiculos.Any())
+    {
+        <div class="alert alert-warning small mb-0">
+            Debe registrar un vehículo en su <a asp-area="Cliente" asp-controller="Perfil" asp-action="Index">perfil</a> antes de solicitar lavado.
+        </div>
+    }
+    else if (!servicios.Any())
+    {
+        <div class="alert alert-secondary small mb-0">No hay servicios de lavado disponibles en este momento.</div>
+    }
+    else
+    {
+        <form asp-action="Index" method="post">
+            @Html.AntiForgeryToken()
+            <div class="mb-3">
+                <label asp-for="VehiculoId" class="form-label">Vehículo</label>
+                <select asp-for="VehiculoId" class="form-select">
+                    @foreach (var v in vehiculos)
+                    {
+                        <option value="@v.Id">@v.Placa — @v.Marca @v.Modelo</option>
+                    }
+                </select>
+            </div>
+
+            <label class="form-label">Servicio</label>
+            <div class="d-flex flex-column gap-2 mb-3">
+                @foreach (var s in servicios)
+                {
+                    var precioTxt = lavadoGratis ? "Gratis" : "$" + s.Precio.ToString("N0");
+                    var tiempoTxt = ServicioLavadoCatalogo.FormatearDuracion(s.DuracionEstimadaMinutos);
+                    <label class="lavado-servicio-option border rounded p-3 mb-0 @(s.Id == primerServicioId ? "border-primary" : "border-secondary")">
+                        <div class="d-flex align-items-start gap-2">
+                            <input type="radio" asp-for="ServicioLavadoId" value="@s.Id" class="form-check-input mt-1"
+                                   checked="@(s.Id == primerServicioId)" />
+                            <div class="flex-grow-1">
+                                <div class="fw-semibold">@s.Nombre</div>
+                                <div class="small text-muted">@s.Descripcion</div>
+                                <div class="small mt-1">
+                                    <span class="badge text-bg-dark"><i class="bi bi-clock"></i> @tiempoTxt</span>
+                                    <span class="badge text-bg-primary ms-1">@precioTxt</span>
+                                </div>
+                            </div>
+                        </div>
+                    </label>
+                }
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100">
+                <i class="bi bi-send"></i> Solicitar lavado
+            </button>
+        </form>
+    }
+</div>
+
+@if (lavados.Any())
+{
+    <div class="client-card">
+        <h5>Estado de cola</h5>
+        @foreach (var l in lavados)
+        {
+            var precioTxt = l.Precio <= 0 ? "Gratis (membresía)" : "$" + l.Precio.ToString("N0");
+            <div class="py-2 border-bottom">
+                <strong>@l.Servicio</strong>
+                <span class="badge text-bg-secondary ms-1">@l.Estado</span>
+                <div class="small text-muted mt-1">Cola #@l.ColaPosicion · @precioTxt</div>
+            </div>
+        }
+    </div>
+}
+
+@section Scripts {
+<style>
+    .lavado-servicio-option { cursor: pointer; transition: border-color .15s, background-color .15s; }
+    .lavado-servicio-option:has(input:checked) { border-color: var(--bs-primary) !important; background: rgba(var(--bs-primary-rgb), .08); }
+</style>
+<script>
+    document.querySelectorAll('.lavado-servicio-option input[type="radio"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+            document.querySelectorAll('.lavado-servicio-option').forEach(lbl => {
+                lbl.classList.toggle('border-primary', lbl.querySelector('input')?.checked);
+                lbl.classList.toggle('border-secondary', !lbl.querySelector('input')?.checked);
+            });
+        });
+    });
+</script>
+}

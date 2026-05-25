@@ -1,0 +1,63 @@
+@model RegisterViewModel
+@{ ViewData["Title"] = "Registro"; Layout = "_AuthLayout"; }
+<div class="auth-card">
+    <h2 class="text-center mb-3">Crear cuenta</h2>
+    <div class="alert alert-warning small py-2 mb-3" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <strong>Todos los campos son obligatorios.</strong> Complete la información antes de registrarse.
+    </div>
+    <form asp-action="Register" method="post" novalidate>
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="All" class="alert alert-danger small py-2" role="alert"></div>
+        <div class="mb-2">
+            <label asp-for="Nombre" class="form-label"></label>
+            <input asp-for="Nombre" class="form-control" required />
+            <span asp-validation-for="Nombre" class="text-danger small"></span>
+        </div>
+        <div class="mb-2">
+            <label asp-for="Documento" class="form-label"></label>
+            <input asp-for="Documento" class="form-control input-solo-numeros" inputmode="numeric" pattern="[0-9]*" maxlength="20" autocomplete="off" required />
+            <span asp-validation-for="Documento" class="text-danger small"></span>
+        </div>
+        <div class="mb-2">
+            <label asp-for="Email" class="form-label"></label>
+            <input asp-for="Email" class="form-control" type="email" autocomplete="email" required />
+            <span asp-validation-for="Email" class="text-danger small"></span>
+        </div>
+        <div class="mb-2">
+            <label asp-for="Telefono" class="form-label"></label>
+            <input asp-for="Telefono" class="form-control input-solo-numeros" inputmode="numeric" pattern="[0-9]*" maxlength="15" autocomplete="tel" required />
+            <span asp-validation-for="Telefono" class="text-danger small"></span>
+        </div>
+        <div class="mb-2">
+            <label asp-for="Password" class="form-label"></label>
+            <div class="input-group">
+                <input asp-for="Password" class="form-control" autocomplete="new-password" required />
+                <button type="button" class="btn btn-outline-secondary password-toggle-btn" data-password-toggle aria-label="Mostrar contraseña" title="Mostrar contraseña">
+                    <i class="bi bi-eye"></i>
+                </button>
+            </div>
+            <span asp-validation-for="Password" class="text-danger small"></span>
+            <p class="text-danger small mb-0 mt-1">
+                Debe tener mayúscula, minúscula, número y <strong>un carácter especial</strong> (no solo letras y números).
+                Ejemplo: <span class="font-monospace">Parqueo#2026</span>
+            </p>
+        </div>
+        <div class="mb-3">
+            <label asp-for="ConfirmPassword" class="form-label"></label>
+            <div class="input-group">
+                <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" required />
+                <button type="button" class="btn btn-outline-secondary password-toggle-btn" data-password-toggle aria-label="Mostrar contraseña" title="Mostrar contraseña">
+                    <i class="bi bi-eye"></i>
+                </button>
+            </div>
+            <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Registrarse</button>
+    </form>
+    <p class="text-center mt-3"><a asp-action="Login">Ya tengo cuenta</a></p>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

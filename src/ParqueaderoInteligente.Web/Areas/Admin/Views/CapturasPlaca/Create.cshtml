@@ -1,0 +1,9 @@
+@model CapturaPlacaFormViewModel
+@{ ViewData["Title"] = "Captura"; }
+<h2>Registrar captura</h2>
+<form asp-action="Create" method="post" enctype="multipart/form-data">@Html.AntiForgeryToken()
+<div class="mb-3"><label asp-for="TipoCaptura" class="form-label"></label><select asp-for="TipoCaptura" asp-items="Html.GetEnumSelectList<TipoCaptura>()" class="form-select"></select></div>
+<div class="mb-3"><label asp-for="PlacaManual" class="form-label">Placa manual (stub IA)</label><input asp-for="PlacaManual" class="form-control"/></div>
+<div class="mb-3"><label class="form-label">Imagen</label><input type="file" name="imagen" class="form-control" accept="image/*"/></div>
+<button type="submit" class="btn btn-primary">Procesar</button>
+</form>

@@ -1,0 +1,297 @@
+:root {
+    --client-accent: #818cf8;
+    --client-accent-strong: #6366f1;
+    --client-bg: #0f172a;
+    --client-card: #1e293b;
+    --client-card-border: rgba(255, 255, 255, 0.08);
+    --client-text: #e2e8f0;
+    --client-text-muted: #94a3b8;
+    --client-nav-bg: #1e293b;
+}
+
+.client-app {
+    background: var(--client-bg);
+    color: var(--client-text);
+    min-height: 100vh;
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+.client-main {
+    padding: 1rem;
+    max-width: min(100%, 720px);
+    margin: 0 auto;
+}
+
+.client-main.client-main-fluid {
+    max-width: 100%;
+    padding-left: max(0.5rem, env(safe-area-inset-left));
+    padding-right: max(0.5rem, env(safe-area-inset-right));
+}
+
+.client-card {
+    background: var(--client-card);
+    border: 1px solid var(--client-card-border);
+    border-radius: 1.25rem;
+    padding: 1.25rem;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    margin-bottom: 1rem;
+}
+
+.client-card h5,
+.client-card h6 {
+    color: #f1f5f9;
+}
+
+.client-card .border-bottom {
+    border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.client-hero {
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    color: #fff;
+    border-radius: 1.25rem;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+    box-shadow: 0 12px 28px rgba(79, 70, 229, 0.35);
+}
+
+.client-hero .opacity-75 {
+    opacity: 0.85 !important;
+}
+
+.cupo-badge {
+    font-size: 2rem;
+    font-weight: 700;
+}
+
+.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--client-nav-bg);
+    border-top: 1px solid var(--client-card-border);
+    display: flex;
+    justify-content: space-around;
+    padding: 0.5rem 0 calc(0.5rem + env(safe-area-inset-bottom));
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35);
+    z-index: 1000;
+}
+
+.bottom-nav .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-decoration: none;
+    color: var(--client-text-muted);
+    font-size: 0.7rem;
+    gap: 0.15rem;
+    transition: color 0.2s;
+}
+
+.bottom-nav .nav-item i {
+    font-size: 1.25rem;
+}
+
+.bottom-nav .nav-item:hover,
+.bottom-nav .nav-item.active {
+    color: var(--client-accent);
+}
+
+/* Ajustes sobre Bootstrap dark en el área cliente */
+.client-app .text-muted {
+    color: var(--client-text-muted) !important;
+}
+
+.client-app .form-label {
+    color: var(--client-text-muted);
+}
+
+.client-app .form-control,
+.client-app .form-select {
+    background-color: #0f172a;
+    border-color: #334155;
+    color: var(--client-text);
+}
+
+.client-app .form-control:focus,
+.client-app .form-select:focus {
+    background-color: #0f172a;
+    border-color: var(--client-accent-strong);
+    color: var(--client-text);
+    box-shadow: 0 0 0 0.2rem rgba(99, 102, 241, 0.25);
+}
+
+.client-app .btn-primary {
+    background: var(--client-accent-strong);
+    border-color: var(--client-accent-strong);
+}
+
+.client-app .btn-primary:hover {
+    background: #4f46e5;
+    border-color: #4f46e5;
+}
+
+.client-app .alert-success {
+    background: rgba(34, 197, 94, 0.15);
+    border-color: rgba(34, 197, 94, 0.35);
+    color: #86efac;
+}
+
+.client-app .text-success {
+    color: #4ade80 !important;
+}
+
+.client-app .text-danger {
+    color: #f87171 !important;
+}
+
+.client-app .text-warning {
+    color: #fbbf24 !important;
+}
+
+.client-app .bg-primary.bg-opacity-25 {
+    background-color: rgba(99, 102, 241, 0.25) !important;
+}
+
+.client-app .validation-summary-errors,
+.client-app .field-validation-error {
+    color: #fca5a5;
+}
+
+/* Inicio cliente: mapa grande, sin scroll */
+.client-home-page {
+    width: 100%;
+}
+
+.client-home-page .client-hero-compact {
+    padding: 1rem 1.15rem;
+    margin-bottom: 0.75rem;
+}
+
+.client-home-page .client-hero-compact .cupo-badge {
+    font-size: 1.65rem;
+}
+
+.client-home-page .client-stats-compact {
+    padding: 0.85rem 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.client-map-section {
+    width: 100%;
+    max-width: none;
+    padding: 0.85rem 0.5rem 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.client-map-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0 0.35rem 0.65rem;
+}
+
+.client-map-section .map-legend-mini {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.client-map-section .map-legend-mini .badge {
+    font-size: 0.68rem;
+    font-weight: 600;
+}
+
+.client-map-section .badge.estado-libre {
+    background: linear-gradient(180deg, #4ade80, #22c55e);
+    color: #14532d;
+    border: 1px solid rgba(34, 197, 94, 0.5);
+}
+
+.client-map-section .badge.estado-ocupado {
+    background: linear-gradient(180deg, #f87171, #dc2626);
+    color: #fff;
+    border: 1px solid rgba(220, 38, 38, 0.5);
+}
+
+.client-map-section .badge.estado-mantenimiento {
+    background: linear-gradient(180deg, #9ca3af, #6b7280);
+    color: #fff;
+    border: 1px solid rgba(107, 114, 128, 0.55);
+}
+
+.client-parking-map-wrap {
+    overflow: hidden;
+    width: 100%;
+    height: clamp(360px, calc(100dvh - 220px), 820px);
+    border-radius: 0.75rem;
+    border: 1px solid var(--client-card-border);
+    background: #0b1220;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: pan-y;
+}
+
+.client-map-scaler {
+    flex-shrink: 0;
+    transform-origin: center center;
+    will-change: transform;
+}
+
+.client-parking-map-wrap .parking-map,
+.client-parking-map-wrap .parking-map.parking-map--client {
+    min-width: 0 !important;
+    min-height: 0 !important;
+    width: auto;
+    height: auto;
+    position: relative;
+    box-shadow: none;
+}
+
+@media (min-width: 768px) {
+    .client-home-page {
+        max-width: min(960px, 100%);
+        margin: 0 auto;
+    }
+
+    .client-parking-map-wrap {
+        height: clamp(420px, calc(100dvh - 240px), 880px);
+    }
+}
+
+@media (max-width: 380px) {
+    .client-parking-map-wrap {
+        height: clamp(300px, calc(100dvh - 200px), 520px);
+    }
+}
+
+.parking-map--client {
+    cursor: default;
+}
+
+.parking-map--client .map-element {
+    pointer-events: none;
+    opacity: 0.9;
+}
+
+.parking-map--client .parking-space {
+    cursor: default;
+    pointer-events: none;
+}
+
+.parking-map--client .parking-space--client.estado-ocupado .ps-time {
+    font-weight: 700;
+}
+
+.parking-map--client .parking-space--client .ps-placa {
+    display: none !important;
+}
+
+.parking-map--client .map-resize-handle,
+.parking-map--client .map-rotate-handle {
+    display: none !important;
+}

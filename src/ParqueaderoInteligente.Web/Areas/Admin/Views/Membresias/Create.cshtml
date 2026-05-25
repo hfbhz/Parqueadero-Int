@@ -1,0 +1,9 @@
+@model MembresiaFormViewModel
+@{ ViewData["Title"] = "Nueva membresía"; var usuarios = (IReadOnlyList<UsuarioDto>)ViewBag.Usuarios; var tipos = (IReadOnlyList<ParqueaderoInteligente.Domain.Entities.TipoMembresia>)ViewBag.TiposMembresia; }
+<h2>Nueva membresía</h2>
+<form asp-action="Create" method="post">@Html.AntiForgeryToken()
+<div class="mb-3"><label asp-for="UsuarioId" class="form-label">Cliente</label><select asp-for="UsuarioId" class="form-select"><option value="">--</option>@foreach(var u in usuarios){<option value="@u.Id">@u.Nombre</option>}</select></div>
+<div class="mb-3"><label asp-for="TipoMembresiaId" class="form-label">Plan</label><select asp-for="TipoMembresiaId" class="form-select">@foreach(var t in tipos){<option value="@t.Id">@t.Nombre — $@t.Precio.ToString("N0") · lavado gratis</option>}</select></div>
+<div class="form-check mb-3"><input asp-for="RenovacionAutomatica" class="form-check-input"/><label asp-for="RenovacionAutomatica" class="form-check-label"></label></div>
+<button type="submit" class="btn btn-primary">Crear</button>
+</form>
